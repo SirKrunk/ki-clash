@@ -10162,23 +10162,6 @@
     });
     renderCloudCfgUI();
     setTimeout(() => maybeAutoPull(true), 600);
-    });
-    document.getElementById("cloudCopyIdBtn")?.addEventListener("click", () => {
-      const id = (document.getElementById("cloudGistIdInput")?.value || "").trim() || loadCloudCfg().gistId;
-      if (!id) { showToast("No Gist ID yet — push first to create one.", "warn"); return; }
-      navigator.clipboard?.writeText(id).then(() => showToast("Gist ID copied!", "good")).catch(() => showToast("Copy the Gist ID from the box.", "info"));
-    });
-    document.getElementById("cloudDisconnectBtn")?.addEventListener("click", () => {
-      clearTimeout(cloudPushTimer);
-      localStorage.removeItem(CLOUD_CFG_KEY);
-      const tIn = document.getElementById("cloudTokenInput");
-      const gIn = document.getElementById("cloudGistIdInput");
-      if (tIn) tIn.value = "";
-      if (gIn) gIn.value = "";
-      renderCloudCfgUI();
-      showToast("Cloud sync disconnected.", "info");
-    });
-    renderCloudCfgUI();
 
     document.getElementById("resetSaveBtn").addEventListener("click", () => {
       state.save = defaultSave();
