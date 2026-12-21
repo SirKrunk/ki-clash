@@ -825,6 +825,98 @@ button:active:not(:disabled), .btn:active:not(:disabled) {
     font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 4px;
     background: rgba(250,204,21,0.12); border: 1px solid rgba(250,204,21,0.38); color: #fef08a;
   }
+
+  /* Collapsible Kit & Passives bar */
+  .trait-bar { flex-direction: column; align-items: stretch; gap: 7px; }
+  .trait-bar.is-collapsed { padding: 7px 12px; gap: 0; }
+  .trait-head { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; width: 100%; }
+  .trait-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit;
+    font: inherit; text-align: left;
+  }
+  .trait-toggle .trait-lbl { margin-right: 0; }
+  .trait-chev { color: #67e8f9; font-size: 12px; font-weight: 900; line-height: 1; }
+  .trait-active-pill {
+    font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
+    padding: 2px 6px; border-radius: 999px;
+    background: rgba(14, 165, 233, 0.22); border: 1px solid rgba(56, 189, 248, 0.6); color: #bae6fd;
+  }
+  .trait-toggle-txt {
+    font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+    padding: 2px 6px; border-radius: 4px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); color: #cbd5e1;
+  }
+  .trait-chips-wrap { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .trait-chips-wrap.hidden { display: none; }
+
+  /* Compact Mobile Overhaul (<= 720px) */
+  @media (max-width: 720px) {
+    .wrap { padding-left: 8px !important; padding-right: 8px !important; }
+    header { padding: 8px 0 6px !important; }
+    header .top-row { gap: 8px !important; }
+    .brand { gap: 8px !important; }
+    .brand-badge { width: 32px !important; height: 32px !important; font-size: 13px !important; border-radius: 7px !important; }
+    header h1 { font-size: 18px !important; line-height: 1.05 !important; }
+    header .subtitle { display: none !important; }
+    .top-actions { gap: 5px !important; flex-wrap: nowrap !important; }
+    .top-actions .btn { padding: 5px 8px !important; font-size: 10px !important; letter-spacing: 0.03em !important; white-space: nowrap !important; }
+    .tabs { margin-top: 7px !important; gap: 5px !important; padding-bottom: 2px !important; }
+    .tab { padding: 6px 10px !important; font-size: 10px !important; }
+
+    .controls { margin: 8px 0 8px !important; padding: 8px !important; gap: 7px !important; }
+    .filters {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 5px !important;
+      width: 100% !important;
+    }
+    .filters .search { grid-column: 1 / -1 !important; width: 100% !important; padding: 6px 9px !important; font-size: 12px !important; }
+    /* Put Rarity / Role / Sort neatly on ONE row; keep Series compact full-width or hidden behind compact row */
+    .filters .gcs-wrap, .filters .select { width: 100% !important; min-width: 0 !important; }
+    .filters .gcs-wrap[data-for="seriesFilter"] { grid-column: 1 / -1 !important; }
+    .filters .gcs-btn { padding: 5px 6px !important; font-size: 10px !important; gap: 3px !important; }
+    .filters .gcs-lbl { font-size: 10px !important; }
+    .filters .select { padding: 5px 6px !important; font-size: 10px !important; }
+
+    .wp-bar {
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      gap: 4px !important;
+      padding-bottom: 2px !important;
+      width: 100% !important;
+    }
+    .wp-bar::-webkit-scrollbar { display: none; }
+    .wp-lbl { flex-shrink: 0; font-size: 9px !important; }
+    .wp-chip { flex-shrink: 0; padding: 3px 7px !important; font-size: 9px !important; white-space: nowrap !important; }
+
+    .trait-bar { margin: -2px 0 8px !important; padding: 7px 9px !important; }
+    .trait-chip { padding: 3px 7px !important; font-size: 9.5px !important; }
+    .trait-match { font-size: 9.5px !important; }
+    .notice { margin: 0 0 8px !important; padding: 6px 9px !important; font-size: 10.5px !important; line-height: 1.35 !important; }
+
+    /* Tier List: 3 full cards per row on mobile */
+    .tier-board { gap: 7px !important; }
+    .tier-row { grid-template-columns: 38px 1fr !important; min-height: 88px !important; }
+    .tier-label { font-size: 16px !important; line-height: 1 !important; padding: 4px 2px !important; }
+    .tier-label .t-count { font-size: 8px !important; margin-top: 2px !important; }
+    .tier-drop {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 5px !important;
+      padding: 5px !important;
+    }
+    .tier-drop .empty-hint { grid-column: 1 / -1; }
+    .card { width: 100% !important; min-width: 0 !important; border-radius: 5px !important; }
+    .card-art, .card .art { height: 78px !important; aspect-ratio: auto !important; }
+    .card-foot, .card .foot, .card-meta { padding: 3px 4px !important; gap: 2px !important; }
+    .card-name, .card .name { font-size: 9.5px !important; line-height: 1.15 !important; }
+    .card-score, .card .score { font-size: 9.5px !important; }
+    .card .rarity-badge, .card .r-badge { font-size: 8px !important; padding: 1px 4px !important; }
+    .help-fab { width: 38px !important; height: 38px !important; font-size: 17px !important; right: 10px !important; bottom: 10px !important; }
+    .modal { padding: 12px !important; max-height: 92vh !important; }
+  }
 </style>
 </head>
 <body>
@@ -1102,21 +1194,46 @@ for (const c of ROSTER) {
   c.traits = TRAIT_DEFS.filter(td => td.test(c, p, s)).map(td => td.id);
 }
 
+const TRAITBAR_OPEN_KEY = 'db_ki_clash_traitbar_open';
+function isTraitBarOpen() {
+  try {
+    const saved = localStorage.getItem(TRAITBAR_OPEN_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+  } catch (e) {}
+  return window.innerWidth > 720;
+}
 function renderTraitBar() {
   const bar = document.getElementById('traitBar');
-  const tabIds = (currentTab === 'team' || currentTab === 'compare' || currentTab === 'banners') ? ROSTER.map(c => c.id) : TIER_KEYS.flatMap(t => state[currentTab][t] || []);
+  if (!bar) return;
+  const open = isTraitBarOpen();
+  const tabIds = (currentTab === 'team' || currentTab === 'compare' || currentTab === 'banners') ? ROSTER.map(c => c.id) : TIER_KEYS.flatMap(t => (state[currentTab] && state[currentTab][t]) || []);
   const tabFighters = tabIds.map(id => BY_ID[id]).filter(Boolean);
   const matched = tabFighters.filter(matchesFilters).length;
+  bar.classList.toggle('is-collapsed', !open);
+  const chipsHtml = TRAIT_DEFS.map(td => {
+    const cnt = tabFighters.filter(c => c.traits.includes(td.id)).length;
+    if (!cnt && !activeTraits.has(td.id)) return '';
+    return `<button class="trait-chip ${activeTraits.has(td.id) ? 'active' : ''}" data-trait="${td.id}">${td.label}<span class="tc-cnt">(${cnt})</span></button>`;
+  }).join('');
   bar.innerHTML =
-    '<span class="trait-lbl">Kit &amp; Passives</span>' +
-    TRAIT_DEFS.map(td => {
-      const cnt = tabFighters.filter(c => c.traits.includes(td.id)).length;
-      if (!cnt && !activeTraits.has(td.id)) return '';
-      return `<button class="trait-chip ${activeTraits.has(td.id) ? 'active' : ''}" data-trait="${td.id}">${td.label}<span class="tc-cnt">(${cnt})</span></button>`;
-    }).join('') +
-    (activeTraits.size ? '<button class="trait-clear" id="btnClearTraits">Clear</button>' : '') +
-    `<span class="trait-match">${matched} / ${tabFighters.length} Shown</span>`;
+    '<div class="trait-head">' +
+      '<button type="button" class="trait-toggle" id="btnToggleTraits" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '<span class="trait-chev">' + (open ? '▾' : '▸') + '</span>' +
+        '<span class="trait-lbl">Kit &amp; Passives</span>' +
+        (activeTraits.size ? `<span class="trait-active-pill">${activeTraits.size} active</span>` : '') +
+        '<span class="trait-toggle-txt">' + (open ? 'Hide' : 'Show') + '</span>' +
+      '</button>' +
+      (activeTraits.size ? '<button class="trait-clear" id="btnClearTraits">Clear</button>' : '') +
+      `<span class="trait-match">${matched} / ${tabFighters.length} Shown</span>` +
+    '</div>' +
+    '<div class="trait-chips-wrap' + (open ? '' : ' hidden') + '">' + chipsHtml + '</div>';
 
+  const tgl = document.getElementById('btnToggleTraits');
+  if (tgl) tgl.onclick = () => {
+    try { localStorage.setItem(TRAITBAR_OPEN_KEY, open ? '0' : '1'); } catch (e) {}
+    renderTraitBar();
+  };
   bar.querySelectorAll('.trait-chip').forEach(btn => {
     btn.onclick = () => {
       const id = btn.dataset.trait;
@@ -2481,32 +2598,40 @@ document.getElementById('charModal').addEventListener('click', e => { if (e.targ
 document.getElementById('methodModal').addEventListener('click', e => { if (e.target.id === 'methodModal') e.target.classList.remove('open'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('charModal').classList.remove('open'); document.getElementById('methodModal').classList.remove('open'); } });
 document.getElementById('btnResetTab').onclick = () => {
-  document.getElementById('searchInput').value = '';
+  const sEl = document.getElementById('searchInput');
+  if (sEl) sEl.value = '';
   MULTI_FILTER_IDS.forEach(fid => {
-    multiFilters[fid].clear();
+    if (multiFilters[fid]) multiFilters[fid].clear();
     const el = document.getElementById(fid);
     if (el) el.value = 'ALL';
   });
   const rf = document.getElementById('rarityFilter');
-  if (currentTab === 'lr' || currentTab === 'ssr') { rf.disabled = true; rf.style.opacity = '0.45'; }
-  else { rf.disabled = false; rf.style.opacity = '1'; }
-  document.getElementById('sortFilter').value = 'custom';
+  if (rf) {
+    if (currentTab === 'lr' || currentTab === 'ssr') { rf.disabled = true; rf.style.opacity = '0.45'; }
+    else { rf.disabled = false; rf.style.opacity = '1'; }
+  }
+  const sortEl = document.getElementById('sortFilter');
+  if (sortEl) sortEl.value = 'custom';
   sortState = { col: 'score', dir: 'desc' };
+  if (typeof activeTraits !== 'undefined' && activeTraits) activeTraits.clear();
   if (window.syncAllCustomSelects) window.syncAllCustomSelects();
-  activeTraits.clear();
+  if (typeof savePrefs === 'function') savePrefs();
   if (currentTab === 'team') {
     teamData.active = [];
     saveTeams();
     render();
     showToast('Reset Team Builder & all filters');
-  } else if (currentTab === 'banners') {
+  } else if (currentTab === 'banners' || currentTab === 'compare') {
     render();
     showToast('Reset filters');
-  } else {
+  } else if (DEFAULT_TIERS && DEFAULT_TIERS[currentTab]) {
     state[currentTab] = JSON.parse(JSON.stringify(DEFAULT_TIERS[currentTab]));
     saveState();
     render();
     showToast(`Reset ${getTabConfig().label} & all filters`);
+  } else {
+    render();
+    showToast('Reset filters');
   }
 };
 
@@ -2741,11 +2866,14 @@ initCustomSelects();
 <script>
 (function() {
   const CFG_KEY = 'db_ki_clash_cloud_cfg_v1';
+  const WIKI_UPDATED_KEY = 'db_ki_clash_wiki_updated_at';
   const WIKI_FILE = 'ki_clash_wiki_save.json';
   const GAME_FILE = 'ki_clash_game_save.json';
   let timer = null;
   let busy = false;
-  let suppress = false;
+  let queued = false;
+  let suppress = true; // Ignore initial startup applyWallpaper/saveTeams calls
+  let lastPullCheck = 0;
 
   const loadCfg = () => {
     try {
@@ -2755,6 +2883,10 @@ initCustomSelects();
     return { token: '', gistId: '', autoSync: true, lastSync: '' };
   };
   const saveCfg = (c) => { try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {} };
+  const getLocalMs = () => {
+    try { const v = localStorage.getItem(WIKI_UPDATED_KEY); const ms = v ? Date.parse(v) : 0; return Number.isFinite(ms) ? ms : 0; } catch (e) { return 0; }
+  };
+  const setLocalIso = (iso) => { try { localStorage.setItem(WIKI_UPDATED_KEY, iso); } catch (e) {} };
   const setStatus = (msg, color) => {
     const el = document.getElementById('wCloudStatus');
     if (!el) return;
@@ -2771,7 +2903,7 @@ initCustomSelects();
     if (a) a.checked = c.autoSync;
     if (c.token && c.gistId) {
       const when = c.lastSync ? ' · Last sync ' + new Date(c.lastSync).toLocaleString() : '';
-      setStatus('Connected to Gist ' + c.gistId.slice(0, 8) + '…' + (c.autoSync ? ' (Auto-Sync ON)' : ' (Manual)') + when, '#6ee7b7');
+      setStatus('Connected to Gist ' + c.gistId.slice(0, 8) + '…' + (c.autoSync ? ' (2-way Auto-Sync ON)' : ' (Manual)') + when, '#6ee7b7');
     } else if (c.token) {
       setStatus('Token saved. Click Push Wiki to create your private Gist.', '#fde047');
     } else {
@@ -2789,13 +2921,13 @@ initCustomSelects();
     saveCfg(cfg);
     return cfg;
   };
-  const buildBundle = () => {
+  const buildBundle = (updatedAt) => {
     const b = {};
     try { const v = localStorage.getItem('db_ki_clash_tier_list_v9'); if (v) b.tierList = JSON.parse(v); } catch (e) {}
     try { const v = localStorage.getItem('db_ki_clash_tl_wp_v1'); if (v) b.wallpaper = v; } catch (e) {}
     try { const v = localStorage.getItem('db_ki_clash_wiki_prefs_v1'); if (v) b.prefs = JSON.parse(v); } catch (e) {}
     try { const v = localStorage.getItem('db_ki_clash_wiki_teams_v4'); if (v) b.teams = JSON.parse(v); } catch (e) {}
-    b.updatedAt = new Date().toISOString();
+    b.updatedAt = updatedAt || new Date().toISOString();
     return b;
   };
   const api = (url, opts, token) => fetch(url, {
@@ -2803,33 +2935,38 @@ initCustomSelects();
     headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', ...(opts.headers || {}) }
   });
 
-  async function pushWiki(isAuto) {
+  async function pushWiki(isAuto, useKeepalive) {
     const cfg = isAuto ? loadCfg() : readInputs();
     if (!cfg.token) { if (!isAuto) setStatus('Paste your GitHub token (gist scope) first.', '#fda4af'); return; }
-    if (busy) return;
+    if (busy) { queued = true; return; }
     busy = true;
+    queued = false;
     setStatus(isAuto ? 'Auto-syncing wiki…' : 'Uploading wiki data…', '#fde047');
     try {
-      const wikiJson = JSON.stringify(buildBundle(), null, 2);
+      const nowIso = new Date().toISOString();
+      setLocalIso(nowIso);
+      const wikiJson = JSON.stringify(buildBundle(nowIso), null, 2);
       if (!cfg.gistId) {
         const files = { [WIKI_FILE]: { content: wikiJson } };
         const gameRaw = localStorage.getItem('db_ki_clash_save_v1');
         if (gameRaw) {
-          try { files[GAME_FILE] = { content: JSON.stringify({ save: JSON.parse(gameRaw), updatedAt: new Date().toISOString() }, null, 2) }; } catch (e) {}
+          try { files[GAME_FILE] = { content: JSON.stringify({ save: JSON.parse(gameRaw), updatedAt: localStorage.getItem('db_ki_clash_game_updated_at') || nowIso }, null, 2) }; } catch (e) {}
         }
         const res = await api('https://api.github.com/gists', { method: 'POST', body: JSON.stringify({ description: 'Dragon Ball: Ki Clash — Private Cloud Save', public: false, files }) }, cfg.token);
         if (!res.ok) throw new Error('GitHub ' + res.status);
         const created = await res.json();
         cfg.gistId = created.id;
-        cfg.lastSync = new Date().toISOString();
+        cfg.lastSync = nowIso;
         saveCfg(cfg);
         const g = document.getElementById('wCloudGistId');
         if (g) g.value = cfg.gistId;
         setStatus('Created Gist ' + cfg.gistId.slice(0, 8) + '… Copy the ID to your other device!', '#6ee7b7');
       } else {
-        const res = await api('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), { method: 'PATCH', body: JSON.stringify({ files: { [WIKI_FILE]: { content: wikiJson } } }) }, cfg.token);
+        const opts = { method: 'PATCH', body: JSON.stringify({ files: { [WIKI_FILE]: { content: wikiJson } } }) };
+        if (useKeepalive && wikiJson.length < 60000) opts.keepalive = true;
+        const res = await api('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), opts, cfg.token);
         if (!res.ok) throw new Error('GitHub ' + res.status);
-        cfg.lastSync = new Date().toISOString();
+        cfg.lastSync = nowIso;
         saveCfg(cfg);
         setStatus('Synced wiki at ' + new Date(cfg.lastSync).toLocaleTimeString(), '#6ee7b7');
       }
@@ -2838,35 +2975,45 @@ initCustomSelects();
       setStatus('Sync failed: ' + (e.message || e), '#fda4af');
     } finally {
       busy = false;
+      if (queued) { queued = false; setTimeout(() => pushWiki(true), 300); }
     }
   }
 
-  async function pullWiki() {
-    const cfg = readInputs();
-    if (!cfg.token || !cfg.gistId) { setStatus('Enter both token and Gist ID to pull.', '#fda4af'); return; }
+  async function pullWiki(isAuto) {
+    const cfg = isAuto ? loadCfg() : readInputs();
+    if (!cfg.token || !cfg.gistId) { if (!isAuto) setStatus('Enter both token and Gist ID to pull.', '#fda4af'); return; }
     if (busy) return;
     busy = true;
-    setStatus('Pulling wiki data…', '#fde047');
+    if (!isAuto) setStatus('Pulling wiki data…', '#fde047');
     try {
-      const res = await api('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), { method: 'GET' }, cfg.token);
+      const res = await api('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), { method: 'GET', cache: 'no-store' }, cfg.token);
       if (!res.ok) throw new Error('GitHub ' + res.status);
       const data = await res.json();
       const file = data.files && data.files[WIKI_FILE];
-      if (!file || !file.content) throw new Error('No wiki save found in this Gist yet.');
+      if (!file || !file.content) { if (!isAuto) throw new Error('No wiki save found in this Gist yet.'); return; }
       const b = JSON.parse(file.content);
+      const remoteIso = b.updatedAt || data.updated_at || '';
+      const remoteMs = remoteIso ? Date.parse(remoteIso) : 0;
+      const localMs = getLocalMs();
+      if (isAuto && remoteMs && localMs && remoteMs <= localMs + 1000) {
+        syncUI();
+        return;
+      }
       suppress = true;
       if (b.tierList) localStorage.setItem('db_ki_clash_tier_list_v9', JSON.stringify(b.tierList));
       if (b.wallpaper) localStorage.setItem('db_ki_clash_tl_wp_v1', b.wallpaper);
       if (b.prefs) localStorage.setItem('db_ki_clash_wiki_prefs_v1', JSON.stringify(b.prefs));
       if (b.teams) localStorage.setItem('db_ki_clash_wiki_teams_v4', JSON.stringify(b.teams));
+      if (remoteIso) setLocalIso(remoteIso);
       suppress = false;
       cfg.lastSync = new Date().toISOString();
       saveCfg(cfg);
-      setStatus('Pulled wiki save! Reloading…', '#6ee7b7');
-      setTimeout(() => location.reload(), 500);
+      setStatus('Pulled newer wiki save! Reloading…', '#6ee7b7');
+      if (typeof showToast === 'function') showToast('Synced newer wiki save — reloading…');
+      setTimeout(() => location.reload(), 450);
     } catch (e) {
       suppress = false;
-      setStatus('Pull failed: ' + (e.message || e), '#fda4af');
+      if (!isAuto) setStatus('Pull failed: ' + (e.message || e), '#fda4af');
     } finally {
       busy = false;
     }
@@ -2874,11 +3021,36 @@ initCustomSelects();
 
   window.wikiScheduleCloudPush = () => {
     if (suppress) return;
+    setLocalIso(new Date().toISOString());
     const c = loadCfg();
     if (!c.token || !c.gistId || !c.autoSync) return;
     clearTimeout(timer);
-    timer = setTimeout(() => pushWiki(true), 2500);
+    timer = setTimeout(() => { timer = null; pushWiki(true); }, 1200);
   };
+
+  const flushPending = () => {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = null;
+    const c = loadCfg();
+    if (c.token && c.gistId && c.autoSync) pushWiki(true, true);
+  };
+
+  const maybeAutoPull = (force) => {
+    const c = loadCfg();
+    if (!c.token || !c.gistId || !c.autoSync) return;
+    if (timer) return;
+    const now = Date.now();
+    if (!force && now - lastPullCheck < 10000) return;
+    lastPullCheck = now;
+    pullWiki(true);
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushPending();
+    else maybeAutoPull(false);
+  });
+  window.addEventListener('pagehide', flushPending);
 
   const modal = document.getElementById('cloudModal');
   const openM = () => { syncUI(); modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
@@ -2892,10 +3064,10 @@ initCustomSelects();
     const c = readInputs();
     if (!c.token) { setStatus('Enter a GitHub token with gist scope.', '#fda4af'); return; }
     if (!c.gistId) await pushWiki(false);
-    else syncUI();
+    else { syncUI(); maybeAutoPull(true); }
   });
   document.getElementById('wCloudPushBtn')?.addEventListener('click', () => pushWiki(false));
-  document.getElementById('wCloudPullBtn')?.addEventListener('click', pullWiki);
+  document.getElementById('wCloudPullBtn')?.addEventListener('click', () => pullWiki(false));
   document.getElementById('wCloudAuto')?.addEventListener('change', (e) => { const c = loadCfg(); c.autoSync = !!e.target.checked; saveCfg(c); syncUI(); });
   document.getElementById('wCloudCopyBtn')?.addEventListener('click', () => {
     const id = (document.getElementById('wCloudGistId')?.value || '').trim() || loadCfg().gistId;
@@ -2904,11 +3076,18 @@ initCustomSelects();
   });
   document.getElementById('wCloudDisconnectBtn')?.addEventListener('click', () => {
     clearTimeout(timer);
+    timer = null;
     localStorage.removeItem(CFG_KEY);
     const t = document.getElementById('wCloudToken'); const g = document.getElementById('wCloudGistId');
     if (t) t.value = ''; if (g) g.value = '';
     syncUI();
   });
+
+  // Allow user edits to sync after startup finishes, then auto-pull newer cloud wiki save
+  setTimeout(() => {
+    suppress = false;
+    maybeAutoPull(true);
+  }, 500);
 })();
 </script>
 </body>
