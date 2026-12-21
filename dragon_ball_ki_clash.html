@@ -2629,6 +2629,40 @@
         </div>
       </div>
 
+      <!-- Cloud Sync (Private GitHub Gist) -->
+      <div id="cloudSyncPanel" class="arcade-panel p-3.5 lg:p-5 border border-emerald-500/40 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="arcade-title text-sm lg:text-base text-emerald-300 flex items-center gap-1.5">
+              <i data-lucide="cloud" class="w-4 h-4"></i> Cloud Sync (Private GitHub Gist)
+            </h3>
+            <p class="text-[11px] lg:text-xs text-slate-300">Auto-syncs your game save &amp; wiki data across Mac and phone using one private Gist. Token stays only in this browser.</p>
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-2 py-1 bg-black/45 border border-[var(--ui-border)] text-[10px] font-black uppercase text-slate-200 cursor-pointer select-none">
+            <input id="cloudAutoSyncToggle" type="checkbox" class="accent-emerald-400" checked>
+            <span>Auto-Sync</span>
+          </label>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">GitHub Token (gist scope)</label>
+            <input id="cloudTokenInput" type="password" autocomplete="off" placeholder="ghp_... or github_pat_..." class="w-full bg-[#0b0614] border border-[var(--ui-border)] px-2.5 py-1.5 text-xs font-mono text-emerald-100 placeholder:text-slate-500 outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Gist ID (leave blank to create)</label>
+            <input id="cloudGistIdInput" type="text" autocomplete="off" placeholder="Auto-created on first push" class="w-full bg-[#0b0614] border border-[var(--ui-border)] px-2.5 py-1.5 text-xs font-mono text-cyan-100 placeholder:text-slate-500 outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="cloudSaveBtn" type="button" class="arcade-btn-cyan px-3 py-1.5 text-[11px] font-black uppercase">Save &amp; Connect</button>
+          <button id="cloudPushBtn" type="button" class="arcade-btn-gold px-3 py-1.5 text-[11px] font-black uppercase">Push Now</button>
+          <button id="cloudPullBtn" type="button" class="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/60 text-emerald-200 text-[11px] font-black uppercase transition">Pull Now</button>
+          <button id="cloudCopyIdBtn" type="button" class="px-2.5 py-1.5 bg-[#160c26] hover:bg-white/10 border border-[var(--ui-border)] text-purple-200 text-[11px] font-black uppercase transition">Copy Gist ID</button>
+          <button id="cloudDisconnectBtn" type="button" class="ml-auto px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 text-[10px] font-black uppercase transition">Disconnect</button>
+        </div>
+        <div id="cloudSyncStatus" class="text-[10px] lg:text-[11px] font-bold text-slate-400">Not connected. Config is shared with the Wiki on this device.</div>
+      </div>
+
       <!-- Save Data Export / Import Panel -->
       <div id="saveDataPanel" class="arcade-panel p-3.5 lg:p-5 border border-cyan-500/35 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -5107,6 +5141,7 @@
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify(state.save));
       } catch {}
+      if (typeof scheduleCloudPush === "function") scheduleCloudPush();
     }
 
     function getStarLevel(charId) {
@@ -9772,6 +9807,254 @@
         showToast("Invalid save code.", "warn");
       }
     });
+
+    // =========================================================================
+    // CLOUD SYNC — PRIVATE GITHUB GIST (SHARED CONFIG WITH WIKI)
+    // =========================================================================
+    const CLOUD_CFG_KEY = "db_ki_clash_cloud_cfg_v1";
+    const CLOUD_GAME_FILE = "ki_clash_game_save.json";
+    const CLOUD_WIKI_FILE = "ki_clash_wiki_save.json";
+    let cloudPushTimer = null;
+    let cloudSyncBusy = false;
+    let cloudSuppressAuto = false;
+
+    function loadCloudCfg() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || "null");
+        if (raw && typeof raw === "object") {
+          return {
+            token: String(raw.token || "").trim(),
+            gistId: String(raw.gistId || "").trim(),
+            autoSync: raw.autoSync !== false,
+            lastSync: raw.lastSync || ""
+          };
+        }
+      } catch {}
+      return { token: "", gistId: "", autoSync: true, lastSync: "" };
+    }
+
+    function saveCloudCfg(cfg) {
+      try {
+        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+      } catch {}
+    }
+
+    function setCloudStatus(msg, tone = "muted") {
+      const el = document.getElementById("cloudSyncStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "text-[10px] lg:text-[11px] font-bold " + (
+        tone === "ok" ? "text-emerald-300" :
+        tone === "err" ? "text-rose-300" :
+        tone === "busy" ? "text-amber-300" : "text-slate-400"
+      );
+    }
+
+    function renderCloudCfgUI() {
+      const cfg = loadCloudCfg();
+      const tIn = document.getElementById("cloudTokenInput");
+      const gIn = document.getElementById("cloudGistIdInput");
+      const aIn = document.getElementById("cloudAutoSyncToggle");
+      if (tIn && !tIn.value) tIn.value = cfg.token;
+      if (gIn) gIn.value = cfg.gistId;
+      if (aIn) aIn.checked = cfg.autoSync;
+      if (cfg.token && cfg.gistId) {
+        const when = cfg.lastSync ? ` · Last sync ${new Date(cfg.lastSync).toLocaleString()}` : "";
+        setCloudStatus(`Connected to Gist ${cfg.gistId.slice(0, 8)}…${cfg.autoSync ? " (Auto-Sync ON)" : " (Manual)"}${when}`, "ok");
+      } else if (cfg.token) {
+        setCloudStatus("Token saved. Click Push Now or Save & Connect to create your private Gist.", "busy");
+      } else {
+        setCloudStatus("Not connected. Config is shared with the Wiki on this device.", "muted");
+      }
+    }
+
+    function readCloudInputsIntoCfg() {
+      const prev = loadCloudCfg();
+      const token = (document.getElementById("cloudTokenInput")?.value || "").trim() || prev.token;
+      const gistId = (document.getElementById("cloudGistIdInput")?.value || "").trim();
+      const autoSync = document.getElementById("cloudAutoSyncToggle")?.checked ?? prev.autoSync;
+      const cfg = { token, gistId, autoSync, lastSync: prev.lastSync };
+      saveCloudCfg(cfg);
+      return cfg;
+    }
+
+    function buildWikiBundleFromLocal() {
+      const bundle = {};
+      try { const v = localStorage.getItem("db_ki_clash_tier_list_v9"); if (v) bundle.tierList = JSON.parse(v); } catch {}
+      try { const v = localStorage.getItem("db_ki_clash_tl_wp_v1"); if (v) bundle.wallpaper = v; } catch {}
+      try { const v = localStorage.getItem("db_ki_clash_wiki_prefs_v1"); if (v) bundle.prefs = JSON.parse(v); } catch {}
+      try { const v = localStorage.getItem("db_ki_clash_wiki_teams_v4"); if (v) bundle.teams = JSON.parse(v); } catch {}
+      bundle.updatedAt = new Date().toISOString();
+      return bundle;
+    }
+
+    async function cloudApiFetch(url, opts, token) {
+      return fetch(url, {
+        ...opts,
+        headers: {
+          "Accept": "application/vnd.github+json",
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json",
+          ...(opts.headers || {})
+        }
+      });
+    }
+
+    async function cloudPush(isAuto = false) {
+      const cfg = isAuto ? loadCloudCfg() : readCloudInputsIntoCfg();
+      if (!cfg.token) {
+        if (!isAuto) { setCloudStatus("Paste your GitHub token (with gist scope) first.", "err"); showToast("GitHub token required.", "warn"); }
+        return false;
+      }
+      if (cloudSyncBusy) return false;
+      cloudSyncBusy = true;
+      setCloudStatus(isAuto ? "Auto-syncing to private Gist…" : "Uploading save to private Gist…", "busy");
+      try {
+        const gamePayload = JSON.stringify({
+          save: state.save,
+          updatedAt: new Date().toISOString()
+        }, null, 2);
+
+        if (!cfg.gistId) {
+          const files = {
+            [CLOUD_GAME_FILE]: { content: gamePayload },
+            [CLOUD_WIKI_FILE]: { content: JSON.stringify(buildWikiBundleFromLocal(), null, 2) }
+          };
+          const res = await cloudApiFetch("https://api.github.com/gists", {
+            method: "POST",
+            body: JSON.stringify({ description: "Dragon Ball: Ki Clash — Private Cloud Save", public: false, files })
+          }, cfg.token);
+          if (!res.ok) throw new Error(`GitHub ${res.status}: ${(await res.text()).slice(0, 120)}`);
+          const created = await res.json();
+          cfg.gistId = created.id;
+          cfg.lastSync = new Date().toISOString();
+          saveCloudCfg(cfg);
+          const gIn = document.getElementById("cloudGistIdInput");
+          if (gIn) gIn.value = cfg.gistId;
+          setCloudStatus(`Created private Gist ${cfg.gistId.slice(0, 8)}… Copy the Gist ID to your other device!`, "ok");
+          showToast("Private Gist created & synced!", "good");
+          return true;
+        }
+
+        const res = await cloudApiFetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ files: { [CLOUD_GAME_FILE]: { content: gamePayload } } })
+        }, cfg.token);
+        if (!res.ok) throw new Error(`GitHub ${res.status}: ${(await res.text()).slice(0, 120)}`);
+        cfg.lastSync = new Date().toISOString();
+        saveCloudCfg(cfg);
+        setCloudStatus(`Synced to Gist ${cfg.gistId.slice(0, 8)}… at ${new Date(cfg.lastSync).toLocaleTimeString()}`, "ok");
+        if (!isAuto) showToast("Game save pushed to cloud!", "good");
+        return true;
+      } catch (err) {
+        setCloudStatus(`Sync failed: ${err.message || err}`, "err");
+        if (!isAuto) showToast("Cloud push failed.", "warn");
+        return false;
+      } finally {
+        cloudSyncBusy = false;
+      }
+    }
+
+    async function cloudPull() {
+      const cfg = readCloudInputsIntoCfg();
+      if (!cfg.token || !cfg.gistId) {
+        setCloudStatus("Enter both your GitHub token and Gist ID to pull.", "err");
+        showToast("Token and Gist ID required.", "warn");
+        return false;
+      }
+      if (cloudSyncBusy) return false;
+      cloudSyncBusy = true;
+      setCloudStatus("Pulling save from private Gist…", "busy");
+      try {
+        const res = await cloudApiFetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, { method: "GET" }, cfg.token);
+        if (!res.ok) throw new Error(`GitHub ${res.status}: ${(await res.text()).slice(0, 120)}`);
+        const data = await res.json();
+        const fileObj = data.files && data.files[CLOUD_GAME_FILE];
+        if (!fileObj || !fileObj.content) throw new Error("No game save found in this Gist yet.");
+        const parsedWrap = JSON.parse(fileObj.content);
+        const saveObj = parsedWrap && parsedWrap.save ? parsedWrap.save : parsedWrap;
+        if (!saveObj || typeof saveObj !== "object" || !saveObj.owned || !Array.isArray(saveObj.team)) {
+          throw new Error("Cloud game save format is invalid.");
+        }
+        cloudSuppressAuto = true;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveObj));
+        state.save = loadSave();
+        state.battle = null;
+        syncActiveTeamRef();
+        persistSave();
+        cloudSuppressAuto = false;
+
+        // Also pull wiki data into localStorage silently if present
+        const wikiObj = data.files && data.files[CLOUD_WIKI_FILE];
+        if (wikiObj && wikiObj.content) {
+          try {
+            const wb = JSON.parse(wikiObj.content);
+            if (wb.tierList) localStorage.setItem("db_ki_clash_tier_list_v9", JSON.stringify(wb.tierList));
+            if (wb.wallpaper) localStorage.setItem("db_ki_clash_tl_wp_v1", wb.wallpaper);
+            if (wb.prefs) localStorage.setItem("db_ki_clash_wiki_prefs_v1", JSON.stringify(wb.prefs));
+            if (wb.teams) localStorage.setItem("db_ki_clash_wiki_teams_v4", JSON.stringify(wb.teams));
+          } catch {}
+        }
+
+        cfg.lastSync = new Date().toISOString();
+        saveCloudCfg(cfg);
+        applyWallpaper(state.save.wallpaper || "beerus");
+        updateHeader();
+        renderHome();
+        renderGuideView();
+        syncDevModeUI();
+        setCloudStatus(`Pulled! ${Object.keys(state.save.owned).length} fighters · ${state.save.stones.toLocaleString()} Stones · ${new Date(cfg.lastSync).toLocaleTimeString()}`, "ok");
+        AudioFX.heal();
+        showToast("Cloud save pulled!", "good");
+        return true;
+      } catch (err) {
+        cloudSuppressAuto = false;
+        setCloudStatus(`Pull failed: ${err.message || err}`, "err");
+        showToast("Cloud pull failed.", "warn");
+        return false;
+      } finally {
+        cloudSyncBusy = false;
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (cloudSuppressAuto) return;
+      const cfg = loadCloudCfg();
+      if (!cfg.token || !cfg.gistId || !cfg.autoSync) return;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => cloudPush(true), 2500);
+    }
+
+    document.getElementById("cloudSaveBtn")?.addEventListener("click", async () => {
+      const cfg = readCloudInputsIntoCfg();
+      if (!cfg.token) { setCloudStatus("Enter a GitHub token with gist scope.", "err"); return; }
+      if (!cfg.gistId) { await cloudPush(false); }
+      else { renderCloudCfgUI(); showToast("Cloud config saved!", "good"); }
+    });
+    document.getElementById("cloudPushBtn")?.addEventListener("click", () => cloudPush(false));
+    document.getElementById("cloudPullBtn")?.addEventListener("click", () => cloudPull());
+    document.getElementById("cloudAutoSyncToggle")?.addEventListener("change", (e) => {
+      const cfg = loadCloudCfg();
+      cfg.autoSync = !!e.target.checked;
+      saveCloudCfg(cfg);
+      renderCloudCfgUI();
+    });
+    document.getElementById("cloudCopyIdBtn")?.addEventListener("click", () => {
+      const id = (document.getElementById("cloudGistIdInput")?.value || "").trim() || loadCloudCfg().gistId;
+      if (!id) { showToast("No Gist ID yet — push first to create one.", "warn"); return; }
+      navigator.clipboard?.writeText(id).then(() => showToast("Gist ID copied!", "good")).catch(() => showToast("Copy the Gist ID from the box.", "info"));
+    });
+    document.getElementById("cloudDisconnectBtn")?.addEventListener("click", () => {
+      clearTimeout(cloudPushTimer);
+      localStorage.removeItem(CLOUD_CFG_KEY);
+      const tIn = document.getElementById("cloudTokenInput");
+      const gIn = document.getElementById("cloudGistIdInput");
+      if (tIn) tIn.value = "";
+      if (gIn) gIn.value = "";
+      renderCloudCfgUI();
+      showToast("Cloud sync disconnected.", "info");
+    });
+    renderCloudCfgUI();
 
     document.getElementById("resetSaveBtn").addEventListener("click", () => {
       state.save = defaultSave();

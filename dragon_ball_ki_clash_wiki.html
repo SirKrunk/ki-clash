@@ -843,6 +843,7 @@ button:active:not(:disabled), .btn:active:not(:disabled) {
         </div>
       </div>
       <div class="top-actions">
+        <button class="btn" id="btnCloudSync" style="border-color:rgba(52,211,153,.55);color:#6ee7b7;">Cloud Sync</button>
         <button class="btn btn-cyan" id="btnViewToggle">Table View</button>
         <button class="btn btn-gold" id="btnResetTab">Reset Tab</button>
       </div>
@@ -1133,7 +1134,7 @@ function applyWallpaper(wp) {
   const bg = document.getElementById('cosmosBg');
   bg.className = 'cosmos-bg' + (wp && wp !== 'beerus' ? ' wp-' + wp : '');
   document.querySelectorAll('.wp-chip').forEach(btn => btn.classList.toggle('active', btn.dataset.wp === (wp || 'beerus')));
-  try { localStorage.setItem(WP_KEY, wp || 'beerus'); } catch(e) {}
+  try { localStorage.setItem(WP_KEY, wp || 'beerus'); } catch(e) {} if (window.wikiScheduleCloudPush) window.wikiScheduleCloudPush();
 }
 document.querySelectorAll('.wp-chip').forEach(btn => btn.onclick = () => applyWallpaper(btn.dataset.wp));
 try { applyWallpaper(localStorage.getItem(WP_KEY) || 'beerus'); } catch(e) { applyWallpaper('beerus'); }
@@ -1221,7 +1222,7 @@ function loadState() {
   } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_TIERS));
 }
-function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} if (window.wikiScheduleCloudPush) window.wikiScheduleCloudPush(); }
 const MULTI_FILTER_IDS = ['seriesFilter', 'rarityFilter', 'roleFilter'];
 const MULTI_FILTER_NOUN = { seriesFilter: 'Series', rarityFilter: 'Rarities', roleFilter: 'Roles' };
 const multiFilters = {
@@ -1243,7 +1244,7 @@ function savePrefs() {
       role: Array.from(multiFilters.roleFilter),
       traits: Array.from(activeTraits)
     };
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); if (window.wikiScheduleCloudPush) window.wikiScheduleCloudPush();
   } catch (e) {}
 }
 function loadPrefs() {
@@ -1372,7 +1373,7 @@ function rateTeam(teamIds, benchId = null) {
   return { grade, total, power, synPts, poolPts, covPts, covered, incomplete: chars.length < 3 };
 }
 function saveTeams() {
-  try { localStorage.setItem(TEAMS_KEY, JSON.stringify(teamData)); } catch (e) {}
+  try { localStorage.setItem(TEAMS_KEY, JSON.stringify(teamData)); } catch (e) {} if (window.wikiScheduleCloudPush) window.wikiScheduleCloudPush();
 }
 function toggleSquadMember(id) {
   if (!BY_ID[id]) return false;
@@ -2701,6 +2702,213 @@ initCustomSelects();
     if (el) new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['class'] });
   });
   sync();
+})();
+</script>
+
+<div class="modal-backdrop" id="cloudModal" aria-hidden="true">
+  <div class="modal" style="max-width:520px;padding:18px 20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+      <div>
+        <div style="font-family:'Teko',Impact,sans-serif;font-size:26px;letter-spacing:.6px;color:#6ee7b7;line-height:1;">CLOUD SYNC (GITHUB GIST)</div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Shares the same private Gist &amp; token as the Game on this browser.</div>
+      </div>
+      <button class="btn" id="cloudCloseBtn" style="padding:5px 10px;">✕</button>
+    </div>
+    <div style="display:grid;gap:10px;">
+      <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:#e2e8f0;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 10px;">
+        <span>Auto-Sync on edit</span>
+        <input id="wCloudAuto" type="checkbox" checked style="accent-color:#34d399;width:16px;height:16px;">
+      </label>
+      <div>
+        <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:#94a3b8;margin-bottom:4px;">GitHub Token (gist scope)</div>
+        <input id="wCloudToken" type="password" autocomplete="off" placeholder="ghp_... or github_pat_..." style="width:100%;box-sizing:border-box;background:#0b0614;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:8px 10px;color:#d1fae5;font-family:monospace;font-size:12px;" />
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:#94a3b8;margin-bottom:4px;">Gist ID (leave blank to create)</div>
+        <input id="wCloudGistId" type="text" autocomplete="off" placeholder="Auto-created on first push" style="width:100%;box-sizing:border-box;background:#0b0614;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:8px 10px;color:#cffafe;font-family:monospace;font-size:12px;" />
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">
+        <button class="btn btn-cyan" id="wCloudSaveBtn">Save &amp; Connect</button>
+        <button class="btn btn-gold" id="wCloudPushBtn">Push Wiki</button>
+        <button class="btn" id="wCloudPullBtn" style="border-color:rgba(52,211,153,.6);color:#6ee7b7;">Pull Wiki</button>
+        <button class="btn" id="wCloudCopyBtn">Copy ID</button>
+        <button class="btn" id="wCloudDisconnectBtn" style="margin-left:auto;border-color:rgba(244,63,94,.5);color:#fda4af;">Disconnect</button>
+      </div>
+      <div id="wCloudStatus" style="font-size:11px;font-weight:700;color:#94a3b8;line-height:1.4;">Not connected.</div>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  const CFG_KEY = 'db_ki_clash_cloud_cfg_v1';
+  const WIKI_FILE = 'ki_clash_wiki_save.json';
+  const GAME_FILE = 'ki_clash_game_save.json';
+  let timer = null;
+  let busy = false;
+  let suppress = false;
+
+  const loadCfg = () => {
+    try {
+      const r = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
+      if (r && typeof r === 'object') return { token: String(r.token || '').trim(), gistId: String(r.gistId || '').trim(), autoSync: r.autoSync !== false, lastSync: r.lastSync || '' };
+    } catch (e) {}
+    return { token: '', gistId: '', autoSync: true, lastSync: '' };
+  };
+  const saveCfg = (c) => { try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {} };
+  const setStatus = (msg, color) => {
+    const el = document.getElementById('wCloudStatus');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = color || '#94a3b8';
+  };
+  const syncUI = () => {
+    const c = loadCfg();
+    const t = document.getElementById('wCloudToken');
+    const g = document.getElementById('wCloudGistId');
+    const a = document.getElementById('wCloudAuto');
+    if (t && !t.value) t.value = c.token;
+    if (g) g.value = c.gistId;
+    if (a) a.checked = c.autoSync;
+    if (c.token && c.gistId) {
+      const when = c.lastSync ? ' · Last sync ' + new Date(c.lastSync).toLocaleString() : '';
+      setStatus('Connected to Gist ' + c.gistId.slice(0, 8) + '…' + (c.autoSync ? ' (Auto-Sync ON)' : ' (Manual)') + when, '#6ee7b7');
+    } else if (c.token) {
+      setStatus('Token saved. Click Push Wiki to create your private Gist.', '#fde047');
+    } else {
+      setStatus('Not connected. Config is shared with the Game on this browser.', '#94a3b8');
+    }
+  };
+  const readInputs = () => {
+    const prev = loadCfg();
+    const cfg = {
+      token: (document.getElementById('wCloudToken')?.value || '').trim() || prev.token,
+      gistId: (document.getElementById('wCloudGistId')?.value || '').trim(),
+      autoSync: document.getElementById('wCloudAuto')?.checked ?? prev.autoSync,
+      lastSync: prev.lastSync
+    };
+    saveCfg(cfg);
+    return cfg;
+  };
+  const buildBundle = () => {
+    const b = {};
+    try { const v = localStorage.getItem('db_ki_clash_tier_list_v9'); if (v) b.tierList = JSON.parse(v); } catch (e) {}
+    try { const v = localStorage.getItem('db_ki_clash_tl_wp_v1'); if (v) b.wallpaper = v; } catch (e) {}
+    try { const v = localStorage.getItem('db_ki_clash_wiki_prefs_v1'); if (v) b.prefs = JSON.parse(v); } catch (e) {}
+    try { const v = localStorage.getItem('db_ki_clash_wiki_teams_v4'); if (v) b.teams = JSON.parse(v); } catch (e) {}
+    b.updatedAt = new Date().toISOString();
+    return b;
+  };
+  const api = (url, opts, token) => fetch(url, {
+    ...opts,
+    headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', ...(opts.headers || {}) }
+  });
+
+  async function pushWiki(isAuto) {
+    const cfg = isAuto ? loadCfg() : readInputs();
+    if (!cfg.token) { if (!isAuto) setStatus('Paste your GitHub token (gist scope) first.', '#fda4af'); return; }
+    if (busy) return;
+    busy = true;
+    setStatus(isAuto ? 'Auto-syncing wiki…' : 'Uploading wiki data…', '#fde047');
+    try {
+      const wikiJson = JSON.stringify(buildBundle(), null, 2);
+      if (!cfg.gistId) {
+        const files = { [WIKI_FILE]: { content: wikiJson } };
+        const gameRaw = localStorage.getItem('db_ki_clash_save_v1');
+        if (gameRaw) {
+          try { files[GAME_FILE] = { content: JSON.stringify({ save: JSON.parse(gameRaw), updatedAt: new Date().toISOString() }, null, 2) }; } catch (e) {}
+        }
+        const res = await api('https://api.github.com/gists', { method: 'POST', body: JSON.stringify({ description: 'Dragon Ball: Ki Clash — Private Cloud Save', public: false, files }) }, cfg.token);
+        if (!res.ok) throw new Error('GitHub ' + res.status);
+        const created = await res.json();
+        cfg.gistId = created.id;
+        cfg.lastSync = new Date().toISOString();
+        saveCfg(cfg);
+        const g = document.getElementById('wCloudGistId');
+        if (g) g.value = cfg.gistId;
+        setStatus('Created Gist ' + cfg.gistId.slice(0, 8) + '… Copy the ID to your other device!', '#6ee7b7');
+      } else {
+        const res = await api('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), { method: 'PATCH', body: JSON.stringify({ files: { [WIKI_FILE]: { content: wikiJson } } }) }, cfg.token);
+        if (!res.ok) throw new Error('GitHub ' + res.status);
+        cfg.lastSync = new Date().toISOString();
+        saveCfg(cfg);
+        setStatus('Synced wiki at ' + new Date(cfg.lastSync).toLocaleTimeString(), '#6ee7b7');
+      }
+      if (!isAuto && typeof showToast === 'function') showToast('Wiki pushed to cloud!');
+    } catch (e) {
+      setStatus('Sync failed: ' + (e.message || e), '#fda4af');
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function pullWiki() {
+    const cfg = readInputs();
+    if (!cfg.token || !cfg.gistId) { setStatus('Enter both token and Gist ID to pull.', '#fda4af'); return; }
+    if (busy) return;
+    busy = true;
+    setStatus('Pulling wiki data…', '#fde047');
+    try {
+      const res = await api('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), { method: 'GET' }, cfg.token);
+      if (!res.ok) throw new Error('GitHub ' + res.status);
+      const data = await res.json();
+      const file = data.files && data.files[WIKI_FILE];
+      if (!file || !file.content) throw new Error('No wiki save found in this Gist yet.');
+      const b = JSON.parse(file.content);
+      suppress = true;
+      if (b.tierList) localStorage.setItem('db_ki_clash_tier_list_v9', JSON.stringify(b.tierList));
+      if (b.wallpaper) localStorage.setItem('db_ki_clash_tl_wp_v1', b.wallpaper);
+      if (b.prefs) localStorage.setItem('db_ki_clash_wiki_prefs_v1', JSON.stringify(b.prefs));
+      if (b.teams) localStorage.setItem('db_ki_clash_wiki_teams_v4', JSON.stringify(b.teams));
+      suppress = false;
+      cfg.lastSync = new Date().toISOString();
+      saveCfg(cfg);
+      setStatus('Pulled wiki save! Reloading…', '#6ee7b7');
+      setTimeout(() => location.reload(), 500);
+    } catch (e) {
+      suppress = false;
+      setStatus('Pull failed: ' + (e.message || e), '#fda4af');
+    } finally {
+      busy = false;
+    }
+  }
+
+  window.wikiScheduleCloudPush = () => {
+    if (suppress) return;
+    const c = loadCfg();
+    if (!c.token || !c.gistId || !c.autoSync) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => pushWiki(true), 2500);
+  };
+
+  const modal = document.getElementById('cloudModal');
+  const openM = () => { syncUI(); modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
+  const closeM = () => { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; };
+
+  document.getElementById('btnCloudSync')?.addEventListener('click', openM);
+  document.getElementById('cloudCloseBtn')?.addEventListener('click', closeM);
+  modal?.addEventListener('click', (e) => { if (e.target === modal) closeM(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal?.classList.contains('open')) closeM(); });
+  document.getElementById('wCloudSaveBtn')?.addEventListener('click', async () => {
+    const c = readInputs();
+    if (!c.token) { setStatus('Enter a GitHub token with gist scope.', '#fda4af'); return; }
+    if (!c.gistId) await pushWiki(false);
+    else syncUI();
+  });
+  document.getElementById('wCloudPushBtn')?.addEventListener('click', () => pushWiki(false));
+  document.getElementById('wCloudPullBtn')?.addEventListener('click', pullWiki);
+  document.getElementById('wCloudAuto')?.addEventListener('change', (e) => { const c = loadCfg(); c.autoSync = !!e.target.checked; saveCfg(c); syncUI(); });
+  document.getElementById('wCloudCopyBtn')?.addEventListener('click', () => {
+    const id = (document.getElementById('wCloudGistId')?.value || '').trim() || loadCfg().gistId;
+    if (!id) { setStatus('No Gist ID yet — push first.', '#fde047'); return; }
+    navigator.clipboard?.writeText(id).then(() => setStatus('Copied Gist ID: ' + id, '#6ee7b7')).catch(() => {});
+  });
+  document.getElementById('wCloudDisconnectBtn')?.addEventListener('click', () => {
+    clearTimeout(timer);
+    localStorage.removeItem(CFG_KEY);
+    const t = document.getElementById('wCloudToken'); const g = document.getElementById('wCloudGistId');
+    if (t) t.value = ''; if (g) g.value = '';
+    syncUI();
+  });
 })();
 </script>
 </body>
