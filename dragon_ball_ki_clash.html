@@ -2046,13 +2046,87 @@
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       filter: none !important;
-      animation-play-state: paused !important;
+      animation: none !important;
+      transition: none !important;
     }
     body.lite-fx #auraCanvas, body.lite-fx #xmasSnowCanvas {
       display: none !important;
     }
     body.lite-fx .arcade-panel, body.lite-fx [class*="backdrop-blur"] {
       background-color: rgba(14, 10, 26, 0.94) !important;
+    }
+
+    /* Wallpaper Only / Hide UI Mode */
+    #exitWallpaperOnlyBtn {
+      display: none;
+    }
+    body.wallpaper-only #exitWallpaperOnlyBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 95;
+      padding: 7px 12px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(8, 6, 16, 0.55);
+      color: rgba(241, 245, 249, 0.9);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      opacity: 0.35;
+      transition: opacity 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    body.wallpaper-only #exitWallpaperOnlyBtn:hover,
+    body.wallpaper-only #exitWallpaperOnlyBtn:focus-visible {
+      opacity: 1;
+      background: rgba(12, 10, 24, 0.88);
+      border-color: rgba(251, 191, 36, 0.75);
+      outline: none;
+    }
+    body.wallpaper-only header,
+    body.wallpaper-only main,
+    body.wallpaper-only #settingsPopover,
+    body.wallpaper-only #uiThemeDock,
+    body.wallpaper-only #guideFabBtn,
+    body.wallpaper-only #toastBox,
+    body.wallpaper-only #xmasLights,
+    body.wallpaper-only #xmasFrostOverlay,
+    body.wallpaper-only #detailModal,
+    body.wallpaper-only #dailyModal,
+    body.wallpaper-only #summonModal,
+    body.wallpaper-only #shenronOverlay {
+      display: none !important;
+    }
+    body.wallpaper-only .cosmos-bg,
+    body.wallpaper-only .cosmos-bg.mode-sub,
+    body.wallpaper-only .cosmos-bg.mode-sub.wp-garou,
+    body.wallpaper-only .cosmos-bg.mode-sub.wp-vegitoblue,
+    body.wallpaper-only .cosmos-bg.mode-sub.wp-erentitan,
+    body.wallpaper-only .cosmos-bg.mode-sub.wp-blackrose,
+    body.wallpaper-only .cosmos-bg.mode-sub.wp-chainedgoku,
+    body.ui-glass.wallpaper-only .cosmos-bg.mode-sub.wp-garou,
+    body.ui-glass.wallpaper-only .cosmos-bg.mode-sub.wp-vegitoblue,
+    body.ui-glass.wallpaper-only .cosmos-bg.mode-sub.wp-erentitan,
+    body.ui-glass.wallpaper-only .cosmos-bg.mode-sub.wp-blackrose,
+    body.ui-glass.wallpaper-only .cosmos-bg.mode-sub.wp-chainedgoku {
+      opacity: 1 !important;
+      filter: none !important;
+    }
+    body.wallpaper-only .beerus-stage,
+    body.wallpaper-only .beerus-stage.mode-sub,
+    body.ui-scouter.wallpaper-only #beerusStage.mode-sub {
+      opacity: 0.96 !important;
+      transform: translateX(0) scale(1) !important;
+      filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.55)) !important;
+    }
+    body.lite-fx.wallpaper-only .beerus-stage,
+    body.lite-fx.wallpaper-only .beerus-stage.mode-sub {
+      filter: none !important;
     }
 </style>
 </head>
@@ -2142,6 +2216,9 @@
         <option value="erentitan">Eren</option>
         <option value="blackrose">Rosé</option>
       </select>
+      <button id="wallpaperOnlyBtn" type="button" title="Hide all UI and view only the wallpaper" class="w-full text-left text-[10px] font-extrabold text-cyan-300 hover:text-cyan-200 flex items-center gap-1.5 uppercase cursor-pointer pt-1">
+        <i data-lucide="eye-off" class="w-3.5 h-3.5"></i> Wallpaper Only (Hide UI)
+      </button>
     </div>
     <div class="border-t border-[var(--ui-border)] pt-2.5 flex items-center justify-between gap-2">
       <button id="homeSaveDataBtn" class="text-[10px] font-extrabold text-cyan-300 hover:text-cyan-200 flex items-center gap-1 uppercase whitespace-nowrap cursor-pointer">
@@ -11696,6 +11773,33 @@
           if (typeof showToast === "function") showToast(next ? "Lite FX ON — battery saver enabled." : "Lite FX OFF — full effects enabled.", "info");
         });
       }
+      // Wallpaper Only / Hide UI Mode (session-only so reloads always return to the game)
+      function setWallpaperOnly(on) {
+        document.body.classList.toggle("wallpaper-only", !!on);
+        if (on) {
+          const pop = document.getElementById("settingsPopover");
+          const sBtn = document.getElementById("settingsBtn");
+          if (pop) pop.classList.add("hidden");
+          if (sBtn) sBtn.setAttribute("aria-expanded", "false");
+        }
+        if (typeof lucide !== "undefined" && lucide && typeof lucide.createIcons === "function") {
+          lucide.createIcons();
+        }
+      }
+      const wpOnlyBtn = document.getElementById("wallpaperOnlyBtn");
+      const exitWpOnlyBtn = document.getElementById("exitWallpaperOnlyBtn");
+      if (wpOnlyBtn) wpOnlyBtn.addEventListener("click", () => setWallpaperOnly(true));
+      if (exitWpOnlyBtn) exitWpOnlyBtn.addEventListener("click", () => setWallpaperOnly(false));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && document.body.classList.contains("wallpaper-only")) {
+          setWallpaperOnly(false);
+        }
+      });
+      document.addEventListener("dblclick", (e) => {
+        if (document.body.classList.contains("wallpaper-only") && e.target !== exitWpOnlyBtn && (!exitWpOnlyBtn || !exitWpOnlyBtn.contains(e.target))) {
+          setWallpaperOnly(false);
+        }
+      });
     })();
   </script>
 
@@ -11741,5 +11845,8 @@
       });
     })();
   </script>
+  <button id="exitWallpaperOnlyBtn" type="button" title="Show UI (Esc or double-click)" aria-label="Show UI">
+    <i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Show UI</span>
+  </button>
 </body>
 </html>
