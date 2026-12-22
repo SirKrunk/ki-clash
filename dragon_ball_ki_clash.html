@@ -2343,6 +2343,11 @@
           <button id="smartAutoUndoBtn" class="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 text-[11px] font-black uppercase shrink-0">Undo</button>
         </div>
 
+        <div id="teamPresetsBar" class="flex flex-wrap items-center gap-2 bg-black/40 border border-slate-700/80 rounded-lg px-3 py-2">
+          <span class="text-[10px] font-black uppercase tracking-wider text-amber-300 mr-1">Loadouts (5 max):</span>
+          <div id="teamPresetButtons" class="flex flex-wrap items-center gap-1.5"></div>
+          <button id="saveTeamPresetBtn" type="button" class="ml-auto px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 text-[11px] font-black uppercase">+ Save Preset</button>
+        </div>
         <div id="teamSlotsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
         <div id="teamSynergyBar" class="mt-4 flex flex-wrap gap-2"></div>
       </div>
@@ -2650,7 +2655,14 @@
           <div><strong class="text-slate-200">Counter:</strong> Chance to strike back after taking a hit.</div>
           <div><strong class="text-pink-300">Lifesteal / Regen:</strong> Heals Team HP on hit or passively each turn.</div>
           <div><strong class="text-teal-300">Guard Shield:</strong> Absorbs the next incoming hit once.</div>
-          <div><strong class="text-indigo-300">Ki Steal:</strong> Pulls 1 Ki from the enemy with the most Ki.</div>
+          <div><strong class="text-indigo-300">Ki Steal:</strong> Pulls 1 Ki from the enemy with the most Ki (some also add +1 Reserve Ki).</div>
+          <div><strong class="text-sky-300">ATK Debuff:</strong> Lowers enemy ATK% while active (now also cleared by Cleanse).</div>
+          <div><strong class="text-rose-400">Sacrifice Nuke:</strong> Costs a % of current Team HP for a huge ignore-DEF Guaranteed Crit blast (e.g., Majin Vegeta).</div>
+          <div><strong class="text-fuchsia-300">Executioner Mark:</strong> Marks the enemy so the next ally attack deals <strong class="text-white">+35% bonus damage</strong> and pops the mark.</div>
+          <div><strong class="text-pink-200">Mirror Copy:</strong> Copies the highest-ATK teammate's current effective ATK when attacking (e.g., Kirby).</div>
+          <div><strong class="text-cyan-200">Momentum Chain:</strong> Gains <strong class="text-white">+10% ATK &amp; +10% Crit</strong> per consecutive no-damage turn (max 3 stacks, resets on hit).</div>
+          <div><strong class="text-teal-200">Nullify Dodge:</strong> Works on both skills and passives (e.g., Granolah) to bypass enemy Dodge completely.</div>
+          <div><strong class="text-amber-200">Team Loadouts &amp; MVP:</strong> Save up to 5 named presets (cloud-synced) in Team Builder, and view per-unit damage/crits/heals/dodges after every battle.</div>
         </div>
       </div>
 
@@ -2821,6 +2833,7 @@
       <h3 id="resultHeading" class="arcade-title text-2xl"></h3>
       <p id="resultSubtext" class="text-sm text-slate-200"></p>
       <div id="resultRewardBox" class="bg-black/60 border border-amber-400/50 p-3 font-black uppercase text-amber-300"></div>
+      <div id="resultMvpBox" class="hidden bg-black/50 border border-slate-700/80 rounded-lg p-2.5 text-left space-y-1.5"></div>
       <div class="flex justify-center gap-2 pt-1">
         <button id="resultAgainBtn" class="arcade-btn-gold px-4 py-2.5 font-black uppercase text-sm">Play Again</button>
         <button id="resultHomeBtn" class="px-4 py-2.5 bg-purple-950 border border-[var(--ui-border)] hover:bg-purple-900 text-slate-100 font-bold uppercase text-sm">Back to Arena</button>
@@ -2928,7 +2941,66 @@
       new MutationObserver(syncLock).observe(dm, { attributes: true, attributeFilter: ["class"] });
       syncLock();
     })();
-  </script>
+  
+    function renderTeamPresets() {
+      const wrap = document.getElementById("teamPresetButtons");
+      if (!wrap) return;
+      if (!Array.isArray(state.save.teamPresets)) state.save.teamPresets = [];
+      if (!state.save.teamPresets.length) {
+        wrap.innerHTML = `<span class="text-[11px] text-slate-400">No saved teams yet</span>`;
+        return;
+      }
+      wrap.innerHTML = state.save.teamPresets.map((p, idx) => `
+        <span class="inline-flex items-center rounded bg-slate-800/90 border border-slate-600/70 overflow-hidden">
+          <button type="button" data-load-preset="${idx}" class="px-2 py-1 text-[11px] font-bold text-slate-100 hover:bg-cyan-600/40">${p.name}</button>
+          <button type="button" data-del-preset="${idx}" title="Delete preset" class="px-1.5 py-1 text-[10px] text-rose-300 hover:bg-rose-600/40">×</button>
+        </span>`).join("");
+      wrap.querySelectorAll("[data-load-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const p = state.save.teamPresets[Number(btn.dataset.loadPreset)];
+          if (!p) return;
+          state.save.team = p.team.filter(id => state.save.owned.includes(id)).slice(0, 3);
+          state.save.bench = (p.bench && state.save.owned.includes(p.bench)) ? p.bench : null;
+          persistSave();
+          renderTeamView();
+          if (typeof showToast === "function") showToast(`Loaded "${p.name}"`, "success");
+        });
+      });
+      wrap.querySelectorAll("[data-del-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.delPreset);
+          state.save.teamPresets.splice(idx, 1);
+          persistSave();
+          renderTeamPresets();
+        });
+      });
+    }
+    const _savePresetBtn = document.getElementById("saveTeamPresetBtn");
+    if (_savePresetBtn) {
+      _savePresetBtn.addEventListener("click", () => {
+        if (!Array.isArray(state.save.teamPresets)) state.save.teamPresets = [];
+        if (state.save.teamPresets.length >= 5) {
+          if (typeof showToast === "function") showToast("Max 5 loadouts — delete one first.", "warn");
+          return;
+        }
+        const name = (prompt("Loadout name (e.g. God Ki, Endurance Tank):", `Team ${state.save.teamPresets.length + 1}`) || "").trim().slice(0, 22);
+        if (!name) return;
+        state.save.teamPresets.push({ name, team: [...state.save.team], bench: state.save.bench || null });
+        persistSave();
+        renderTeamPresets();
+        if (typeof showToast === "function") showToast(`Saved loadout "${name}"`, "success");
+      });
+    }
+    const _origRenderTB = null;
+    if (_origRenderTB) {
+      renderTeamBuilder = function() {
+        _origRenderTB();
+        renderTeamPresets();
+      };
+    }
+    renderTeamPresets();
+
+</script>
   <script>
       const ASSETS = window.KI_CLASH_ASSETS || { cutouts: {}, wallpapers: {}, ui: {} };
 
@@ -3206,7 +3278,7 @@
         ]
       },
       {
-        id: "xeno_goku_lb4", name: "Xeno Goku (LB SSJ4)", short: "LB4 Goku", series: "SDBH", rarity: "LR", role: "Offense",
+        id: "xeno_goku_lb4", name: "Xeno Goku (LB SSJ4)", short: "X. Goku LB4", series: "SDBH", rarity: "LR", role: "Offense",
         tags: ["SDBH", "Time Patrol", "Saiyan"], hp: 1410, atk: 392, def: 136,
         palette: ["#f43f5e", "#450a0a", "#fde047"], emblem: "LB4",
         skills: [
@@ -3217,22 +3289,22 @@
       },
       {
         id: "beerus", name: "Beerus (God of Destruction)", short: "Beerus", series: "DBS", rarity: "LR", role: "Offense",
-        tags: ["Universe 7", "Battle of Gods Saga", "God Ki", "Destroyer"], hp: 1300, atk: 368, def: 120,
+        tags: ["Universe 7", "Battle of Gods Saga", "God Ki", "Destroyer"], hp: 1300, atk: 392, def: 120,
         palette: ["#a855f7", "#2e1065", "#f5d0fe"], emblem: "GoD", useBeerusArt: true,
         skills: [
-          { name: "Destroyer Flick", req: 1, spend: 0, type: "damage", mult: 1.15, desc: "1.15x ATK casual flick." },
-          { name: "Sphere of Destruction", req: 3, spend: 0, type: "debuffDef", pct: 45, turns: 2, bonusDmg: 1.35, desc: "Enemy -45% DEF (2 turns) & 1.35x ATK." },
-          { name: "God of Destruction's Wrath", req: 5, spend: 3, type: "damage", mult: 3.7, ignoreDef: true, burn: { pct: 5, turns: 2 }, desc: "3.7x ATK massive energy sun. Spends 3 Ki. ignores DEF & Burn 2 turns." }
+          { name: "Destroyer Flick", req: 1, spend: 0, type: "damage", mult: 1.30, desc: "1.3x ATK casual flick." },
+          { name: "Sphere of Destruction", req: 3, spend: 0, type: "debuffDef", pct: 45, turns: 2, bonusDmg: 1.35, applyMark: true, desc: "Enemy -45% DEF (2 turns), 1.35x ATK & Executioner Mark (+35% next ally hit)." },
+          { name: "God of Destruction's Wrath", req: 5, spend: 3, type: "damage", mult: 3.7, ignoreDef: true, nullifyDodge: true, burn: { pct: 5, turns: 2 }, desc: "3.7x ATK massive energy sun (ignores DEF & nullifies Dodge) + Burn 2 turns. Spends 3 Ki." }
         ]
       },
       {
-        id: "gogeta_blue_ev", name: "Gogeta (Blue Evolved)", short: "Evo Gogeta", series: "SDBH", rarity: "LR", role: "Offense",
-        tags: ["SDBH", "God Ki", "Fusion"], hp: 1340, atk: 372, def: 122,
+        id: "gogeta_blue_ev", name: "Gogeta (SSB Evolved)", short: "SSBE Gogeta", series: "SDBH", rarity: "LR", role: "Offense",
+        tags: ["SDBH", "God Ki", "Fusion"], hp: 1390, atk: 392, def: 132,
         palette: ["#22d3ee", "#172554", "#fef08a"], emblem: "GGB",
         skills: [
-          { name: "Meteor Combination", req: 1, spend: 0, type: "damage", mult: 1.1, desc: "1.1x ATK flurry." },
-          { name: "Stardust Charge", req: 2, spend: 0, type: "gainKi", amount: 1, bonusDmg: 1.15, desc: "+1 Reserve Ki & 1.15x ATK." },
-          { name: "Soul Punisher", req: 4, spend: 2, type: "damage", mult: 3.2, ignoreDef: true, cleanse: true, desc: "3.2x ATK rainbow burst. Spends 2 Ki. ignores DEF & cleanse debuffs." }
+          { name: "Meteor Combination", req: 1, spend: 0, type: "damage", mult: 1.25, stackAtk: 5, desc: "1.25x ATK flurry & +5% ATK (∞)." },
+          { name: "Stardust Charge", req: 2, spend: 0, type: "gainKi", amount: 1, bonusDmg: 1.35, desc: "+1 Reserve Ki & 1.35x ATK." },
+          { name: "Soul Punisher", req: 4, spend: 2, type: "damage", mult: 3.65, ignoreDef: true, guaranteedCrit: true, cleanse: true, desc: "3.65x ATK rainbow burst. Spends 2 Ki. Ignores DEF, guaranteed Crit & cleanse debuffs." }
         ]
       },
 
@@ -3252,8 +3324,8 @@
         tags: ["Universe 7", "Galactic Patrol Prisoner Saga", "Magic"], hp: 1460, atk: 350, def: 150,
         palette: ["#10b981", "#064e3b", "#d1fae5"], emblem: "MOR",
         skills: [
-          { name: "Magic Comet", req: 1, spend: 0, type: "damage", mult: 1.0, desc: "1.0x ATK arcane strike." },
-          { name: "Planet Energy Siphon", req: 2, spend: 0, type: "stealKi", bonusDmg: 0.85, desc: "Steal 1 enemy Ki & deal 0.85x ATK." },
+          { name: "Magic Comet", req: 1, spend: 0, type: "damage", mult: 1.15, debuffDef: { pct: 15, turns: 2 }, desc: "1.15x ATK arcane strike & -15% enemy DEF (2t)." },
+          { name: "Planet Energy Siphon", req: 2, spend: 0, type: "stealKi", amount: 1, bonusDmg: 0.85, desc: "Steal 1 enemy Ki, +1 Reserve Ki & deal 0.85x ATK." },
           { name: "Galactic Devourer", req: 4, spend: 2, type: "heal", pct: 32, bonusDmg: 2.6, ignoreDef: true, lifestealPct: 30, desc: "Heal 32% HP, 2.6x (ignores DEF) & 30% Lifesteal. Spends 2 Ki." }
         ]
       },
@@ -3263,7 +3335,7 @@
         palette: ["#64748b", "#09090b", "#f8fafc"], emblem: "BFR",
         skills: [
           { name: "Obsidian Fist", req: 1, spend: 0, type: "damage", mult: 1.15, desc: "1.15x ATK one-inch punch." },
-          { name: "Ten-Year Surge", req: 2, spend: 0, type: "buffAtk", pct: 40, turns: 2, bonusDmg: 0.7, stackAtk: 15, desc: "Team +40% ATK (2 turns) & 0.7x ATK. +15% ATK (∞)." },
+          { name: "Ten-Year Surge", req: 2, spend: 0, type: "buffAtk", pct: 40, turns: 2, bonusDmg: 0.7, stackAtk: 15, applyMark: true, desc: "Team +40% ATK (2 turns), 0.7x ATK, +15% ATK (∞) & Executioner Mark (+35% next hit)." },
           { name: "Dark Emperor Erasure", req: 4, spend: 2, type: "damage", mult: 3.5, ignoreDef: true, desc: "3.5x ATK (ignores DEF) burst! Spends 2 Ki." }
         ]
       },
@@ -3274,7 +3346,7 @@
         skills: [
           { name: "Ki Blade Rush", req: 1, spend: 0, type: "damage", mult: 1.25, critBonus: 25, desc: "1.25x ATK conjured blade. +25% Crit." },
           { name: "Weapon Tempest", req: 3, spend: 0, type: "debuffDef", pct: 50, turns: 2, bonusDmg: 1.55, desc: "Enemy -50% DEF (2 turns) & 1.55x ATK." },
-          { name: "Overclocked Annihilation", req: 4, spend: 2, type: "damage", mult: 3.25, ignoreDef: true, desc: "3.25x ATK relentless barrage. Spends 2 Ki." }
+          { name: "Overclocked Annihilation", req: 4, spend: 2, type: "damage", mult: 3.25, ignoreDef: true, desc: "3.25x ATK relentless barrage (ignores DEF). Spends 2 Ki." }
         ]
       },
 
@@ -3285,7 +3357,7 @@
         skills: [
           { name: "Wild Assault", req: 1, spend: 0, type: "damage", mult: 1.3, desc: "1.3x ATK chaotic combo." },
           { name: "Majin Regeneration", req: 2, spend: 0, type: "heal", pct: 18, bonusDmg: 0.9, desc: "Heal 18% HP & deal 0.9x ATK." },
-          { name: "Planet Burst", req: 5, spend: 3, type: "damage", mult: 3.75, ignoreDef: true, desc: "3.75x ATK massive sphere (ignores DEF). Spends 3 Ki." }
+          { name: "Planet Burst", req: 4, spend: 2, type: "damage", mult: 3.75, ignoreDef: true, desc: "3.75x ATK massive sphere (ignores DEF). Spends 2 Ki." }
         ]
       },
 
@@ -3461,7 +3533,7 @@
         ]
       },
       {
-        id: "bota_magetta", name: "Bota Magetta", short: "Bota Magetta", tagLabel: "Botamo", series: "DBS", rarity: "SSR", role: "Defense",
+        id: "bota_magetta", name: "Bota Magetta (Botamo)", short: "Bota (Botamo)", tagLabel: "Botamo", series: "DBS", rarity: "SSR", role: "Defense",
         tags: ["Universe Survival Saga", "Duo"], hp: 1400, atk: 230, def: 165,
         palette: ["#facc15", "#713f12", "#fef08a"], emblem: "B&M",
         skills: [
@@ -3470,7 +3542,7 @@
           { name: "Tumbling Crush", req: 4, spend: 2, type: "damage", mult: 2.0, stun: 1, desc: "2.0x ATK & STUN 1 turn. Spends 2 Ki." }
         ],
         tagSwitch: {
-          name: "Bota Magetta", short: "Bota Magetta", tagLabel: "Magetta", emblem: "B&M",
+          name: "Bota Magetta (Magetta)", short: "Bota (Magetta)", tagLabel: "Magetta", emblem: "B&M",
           palette: ["#f97316", "#431407", "#facc15"],
           tags: ["Universe Survival Saga", "Duo"],
           passive: { name: "Volcanic Metal", desc: "+8% DEF/turn (∞) & 30% Counter on hit.", defPerTurnPct: 8, counterPct: 30 },
@@ -3568,7 +3640,7 @@
         }
       },
       {
-        id: "ui_goku_ue_vegeta", name: "UI and UE", short: "UI and UE", tagLabel: "UI Goku", series: "DBS", rarity: "LR", role: "Offense",
+        id: "ui_goku_ue_vegeta", name: "UI Goku & UE Vegeta (UI)", short: "UI & UE (UI)", tagLabel: "UI Goku", series: "DBS", rarity: "LR", role: "Offense",
         tags: ["Universe 7", "Granolah Saga", "God Ki", "Saiyan", "Duo"], hp: 1380, atk: 378, def: 128,
         palette: ["#e2e8f0", "#0c4a6e", "#f8fafc"], emblem: "U&E",
         skills: [
@@ -3577,7 +3649,7 @@
           { name: "Supreme Kamehameha", req: 5, spend: 3, type: "damage", mult: 3.2, ignoreDef: true, cleanse: true, desc: "3.2x ATK beam (ignores DEF) & cleanse debuffs Spends 3 Ki." }
         ],
         tagSwitch: {
-          name: "UI and UE", short: "UI and UE", tagLabel: "UE Vegeta", emblem: "U&E",
+          name: "UI Goku & UE Vegeta (UE)", short: "UI & UE (UE)", tagLabel: "UE Vegeta", emblem: "U&E",
           palette: ["#c084fc", "#3b0764", "#f5d0fe"],
           tags: ["Universe 7", "Granolah Saga", "God Ki", "Saiyan", "Duo"],
           passive: { name: "Destroyer's Pride", desc: "26% Counter, 26% Add. Atk & +5% ATK/turn (∞).", counterPct: 26, addAtkPct: 26, atkPerTurnPct: 5 },
@@ -3644,8 +3716,8 @@
         palette: ["#f59e0b", "#451a03", "#fef3c7"], emblem: "HRT",
         skills: [
           { name: "Gravity Press", req: 1, spend: 0, type: "damage", mult: 1.0, desc: "1.0x ATK gravity hit." },
-          { name: "Cube Drain", req: 2, spend: 0, type: "stealKi", bonusDmg: 0.7, desc: "Steal 1 enemy Ki & deal 0.7x ATK." },
-          { name: "Godslayer Judgment", req: 3, spend: 1, type: "debuffDef", pct: 50, turns: 2, bonusDmg: 1.4, desc: "Enemy -50% DEF (2 turns) & 1.4x ATK. Spends 1 Ki." }
+          { name: "Cube Drain", req: 2, spend: 0, type: "stealKi", amount: 1, bonusDmg: 0.7, desc: "Steal 1 enemy Ki, +1 Reserve Ki & deal 0.7x ATK." },
+          { name: "Godslayer Judgment", req: 3, spend: 1, type: "debuffDef", pct: 50, turns: 2, bonusDmg: 2.0, ignoreDef: true, desc: "Enemy -50% DEF (2 turns) & 2.0x ATK (ignores DEF). Spends 1 Ki." }
         ]
       },
       {
@@ -3701,12 +3773,12 @@
 
       {
         id: "granolah", name: "Granolah (Evolved Eye)", short: "Granolah", series: "DBS", rarity: "SSR", role: "Offense",
-        tags: ["Universe 7", "Granolah Saga", "Wish-Born"], hp: 1100, atk: 310, def: 105,
+        tags: ["Universe 7", "Granolah Saga", "Wish-Born"], hp: 1100, atk: 338, def: 105,
         palette: ["#2dd4bf", "#042f2e", "#ccfbf1"], emblem: "GRN",
         skills: [
           { name: "Vital Point Shot", req: 1, spend: 0, type: "damage", mult: 1.05, ignoreDef: true, desc: "1.05x ATK (ignores DEF)." },
           { name: "Clone Distraction", req: 2, spend: 0, type: "shield", pct: 50, bonusDmg: 0.65, desc: "50% DR on next hit & 0.65x ATK." },
-          { name: "Pressure Point Cannon", req: 4, spend: 2, type: "damage", mult: 2.65, ignoreDef: true, guaranteedCrit: true, desc: "2.65x (ignores DEF)! Guaranteed Crit. Spends 2 Ki." }
+          { name: "Pressure Point Cannon", req: 4, spend: 2, type: "damage", mult: 3.05, ignoreDef: true, guaranteedCrit: true, desc: "3.05x (ignores DEF)! Guaranteed Crit. Spends 2 Ki." }
         ]
       },
       {
@@ -3730,13 +3802,13 @@
         ]
       },
       {
-        id: "crimson_black", name: "Crimson-Masked Saiyan", short: "Goku Black", series: "SDBH", rarity: "SSR", role: "Offense",
-        tags: ["SDBH", "God Ki", "Saiyan"], hp: 1150, atk: 305, def: 112,
+        id: "crimson_black", name: "Crimson-Masked Saiyan", short: "Crimson Black", series: "SDBH", rarity: "SSR", role: "Offense",
+        tags: ["SDBH", "God Ki", "Saiyan"], hp: 1150, atk: 340, def: 112,
         palette: ["#f43f5e", "#3b0764", "#fbcfe8"], emblem: "BLK",
         skills: [
           { name: "Rose Edge", req: 1, spend: 0, type: "damage", mult: 1.05, desc: "1.05x ATK blade slash." },
           { name: "Zero Mortals Drive", req: 2, spend: 0, type: "buffAtk", pct: 32, turns: 2, desc: "Team +32% ATK for 2 turns." },
-          { name: "Sickle of Sorrow", req: 4, spend: 2, type: "damage", mult: 2.55, ignoreDef: true, burn: { pct: 6, turns: 2 }, desc: "2.55x (ignores DEF) + Burn (6% Max HP, 2 turns). Spends 2 Ki." }
+          { name: "Sickle of Sorrow", req: 4, spend: 2, type: "damage", mult: 2.95, ignoreDef: true, burn: { pct: 6, turns: 2 }, desc: "2.95x (ignores DEF) + Burn (6% Max HP, 2 turns). Spends 2 Ki." }
         ]
       },
 
@@ -3809,7 +3881,7 @@
         skills: [
           { name: "Atomic Blast", req: 1, spend: 0, type: "damage", mult: 1.05, desc: "1.05x ATK energy burst." },
           { name: "Prince's Obsession", req: 2, spend: 0, type: "buffAtk", pct: 35, turns: 2, bonusDmg: 0.6, desc: "Team +35% ATK (2 turns) & 0.6x ATK." },
-          { name: "Final Explosion", req: 4, spend: 2, type: "damage", mult: 2.7, ignoreDef: true, burn: { pct: 5, turns: 2 }, desc: "2.7x ATK all-out blast. Spends 2 Ki. ignores DEF & Burn 2 turns." }
+          { name: "Final Explosion", req: 4, spend: 2, type: "damage", mult: 4.1, ignoreDef: true, guaranteedCrit: true, hpCostPct: 12, burn: { pct: 6, turns: 2 }, desc: "SACRIFICE 12% Team HP: 4.1x ATK (ignores DEF, guaranteed Crit) & Burn 2 turns. Spends 2 Ki." }
         ]
       },
       {
@@ -3833,7 +3905,7 @@
         ]
       },
       {
-        id: "vegito_blue", name: "Vegito Blue", short: "Vegito B.", series: "DBS", rarity: "LR", role: "Offense",
+        id: "vegito_blue", name: "Vegito Blue", short: "Vegito B", series: "DBS", rarity: "LR", role: "Offense",
         tags: ["Future Trunks Saga", "God Ki", "Potara", "Fusion", "Saiyan"], hp: 1350, atk: 358, def: 130,
         palette: ["#38bdf8", "#1e3a8a", "#facc15"], emblem: "VGB",
         skills: [
@@ -3878,18 +3950,18 @@
               name: "Kefla (SSJ3)", short: "SSJ3 Kefla", emblem: "KF3",
               palette: ["#fde047", "#064e3b", "#ef4444"],
               atkMult: 1.20, defMult: 1.12, healPct: 20,
-              passive: { name: "Apex Fusion Overload", desc: "35% Dodge, +30% Crit, 25% Add. Atk & +10% ATK/turn (∞).", dodgePct: 35, critPct: 30, addAtkPct: 25, atkPerTurnPct: 10 },
+              passive: { name: "Apex Fusion Overload", desc: "30% Dodge, +30% Crit, 25% Add. Atk & +9% ATK/turn (∞).", dodgePct: 30, critPct: 30, addAtkPct: 25, atkPerTurnPct: 9 },
               skills: [
                 { name: "Hyper Cannon", req: 1, spend: 0, type: "damage", mult: 1.3, desc: "1.3x ATK overdrive beam." },
                 { name: "Omega Surge", req: 2, spend: 0, type: "gainKi", amount: 1, bonusDmg: 1.25, desc: "+1 Reserve Ki & 1.25x ATK." },
-                { name: "Gigantic Cataclysm", req: 5, spend: 3, type: "damage", mult: 3.45, ignoreDef: true, stackAtk: 15, desc: "3.45x ATK ignore-DEF (ignores DEF) & +15% ATK (∞). Spends 3 Ki." }
+                { name: "Gigantic Cataclysm", req: 5, spend: 3, type: "damage", mult: 3.3, ignoreDef: true, stackAtk: 12, desc: "3.3x ATK (ignores DEF) & +12% ATK (∞). Spends 3 Ki." }
               ]
             }
           }
         }
       },
       {
-        id: "ssj4_vegeta_gt", name: "SSJ4 Vegeta (GT)", short: "SSJ4 Veg.", series: "GT", rarity: "LR", role: "Offense",
+        id: "ssj4_vegeta_gt", name: "SSJ4 Vegeta (GT)", short: "SSJ4 Veg", series: "GT", rarity: "LR", role: "Offense",
         tags: ["GT", "Saiyan"], hp: 1410, atk: 378, def: 145,
         palette: ["#f43f5e", "#3b0764", "#38bdf8"], emblem: "V4G",
         skills: [
@@ -3899,7 +3971,7 @@
         ]
       },
       {
-        id: "super_baby_2", name: "Super Baby 2", short: "Baby 2", series: "GT", rarity: "SSR", role: "Support",
+        id: "super_baby_2", name: "Super Baby 2", short: "S. Baby 2", series: "GT", rarity: "SSR", role: "Support",
         tags: ["GT", "Tuffle"], hp: 1200, atk: 258, def: 126,
         palette: ["#f8fafc", "#4c1d95", "#facc15"], emblem: "BB2",
         skills: [
@@ -3932,7 +4004,7 @@
         ]
       },
       {
-        id: "android_16", name: "Android 16", short: "Android 16", series: "DBZ", rarity: "SSR", role: "Defense",
+        id: "android_16", name: "Android 16", short: "A-16", series: "DBZ", rarity: "SSR", role: "Defense",
         tags: ["Cell Saga", "Android"], hp: 1380, atk: 262, def: 158,
         palette: ["#22c55e", "#14532d", "#f97316"], emblem: "A16",
         skills: [
@@ -3972,7 +4044,7 @@
         ],
         transform: {
           trigger: "turn2",
-          name: "Shallot (Super Saiyan God)",
+          name: "Shallot (SSG)",
           short: "SSG Shallot",
           emblem: "SHG",
           palette: ["#ef4444", "#450a0a", "#fde047"],
@@ -4010,7 +4082,7 @@
         ]
       },
       {
-        id: "broly_dbs", name: "Broly (Super Saiyan)", short: "Broly", series: "DBS", rarity: "SR", role: "Offense",
+        id: "broly_dbs", name: "Broly (SSJ)", short: "Broly", series: "DBS", rarity: "SR", role: "Offense",
         tags: ["Universe 7", "DBS: Broly Saga", "Saiyan"], hp: 1050, atk: 245, def: 95,
         palette: ["#4ade80", "#052e16", "#bbf7d0"], emblem: "BRL",
         skills: [
@@ -4026,7 +4098,7 @@
         skills: [
           { name: "Void Bolt", req: 1, spend: 0, type: "damage", mult: 0.95, desc: "0.95x ATK bolt." },
           { name: "Time Siphon", req: 2, spend: 0, type: "stealKi", desc: "Steal 1 Ki from enemy squad." },
-          { name: "Chaos Curse", req: 3, spend: 1, type: "debuffDef", pct: 35, turns: 2, burn: { pct: 5, turns: 2 }, desc: "Enemy -35% DEF (2 turns). Spends 1 Ki. Burn 2 turns." }
+          { name: "Chaos Curse", req: 3, spend: 1, type: "debuffDef", pct: 35, turns: 2, bonusDmg: 1.4, burn: { pct: 5, turns: 2 }, desc: "Enemy -35% DEF (2 turns), 1.4x ATK & Burn 2 turns. Spends 1 Ki." }
         ]
       },
       {
@@ -4082,7 +4154,7 @@
       },
 
       {
-        id: "oil_macki", name: "Oil & Macki", short: "Oil & Macki", tagLabel: "Oil", series: "DBS", rarity: "SSR", role: "Defense",
+        id: "oil_macki", name: "Oil & Macki (Oil)", short: "O&M (Oil)", tagLabel: "Oil", series: "DBS", rarity: "SSR", role: "Defense",
         tags: ["Universe 7", "Granolah Saga", "Heeter", "Duo"], hp: 1245, atk: 278, def: 146,
         palette: ["#f97316", "#27272a", "#fdba74"], emblem: "O&M",
         skills: [
@@ -4091,7 +4163,7 @@
           { name: "Oil Crusher", req: 3, spend: 2, type: "damage", mult: 2.45, stackDef: 12, desc: "2.45x ATK & +12% DEF (∞). Spends 2 Ki." }
         ],
         tagSwitch: {
-          name: "Oil & Macki", short: "Oil & Macki", tagLabel: "Macki", emblem: "O&M",
+          name: "Oil & Macki (Macki)", short: "O&M (Macki)", tagLabel: "Macki", emblem: "O&M",
           palette: ["#f472b6", "#27272a", "#fbcfe8"],
           tags: ["Universe 7", "Granolah Saga", "Heeter", "Duo"],
           passive: { name: "Agile Cover", desc: "25% Dodge & 25% Add. Atk.", dodgePct: 25, addAtkPct: 25 },
@@ -4113,7 +4185,7 @@
         ]
       },
       {
-        id: "gotenks_ssj3", name: "Gotenks (SSJ3)", short: "Gotenks", series: "DBZ", rarity: "SR", role: "Offense",
+        id: "gotenks_ssj3", name: "Gotenks (SSJ3)", short: "SSJ3 Gotenks", series: "DBZ", rarity: "SR", role: "Offense",
         tags: ["Majin Buu Saga", "Fusion", "Hybrid Saiyan", "Z-Fighters"], hp: 1040, atk: 215, def: 114,
         palette: ["#fde047", "#1e293b", "#38bdf8"], emblem: "GTK",
         skills: [
@@ -4430,7 +4502,7 @@
         ],
         passive: { name: "Wish Granting Aura", desc: "Heals 2% Max HP/turn & +1 turn-1 Reserve Ki.", healPerTurnPct: 2, startKiBonus: 1 }
       },
-      { id: "syn_shenron", name: "Syn Shenron (One-Star)", short: "Syn Shenron", series: "GT", rarity: "SSR", role: "Offense",
+      { id: "syn_shenron", name: "Syn Shenron (One-Star)", short: "Syn", series: "GT", rarity: "SSR", role: "Offense",
         tags: ["GT", "Shadow Dragon", "Dragon", "Wish-Born"], hp: 1260, atk: 328, def: 134,
         palette: ["#cbd5e1", "#0f172a", "#f43f5e"], emblem: "SYN",
         skills: [
@@ -4450,7 +4522,7 @@
         ],
         passive: { name: "Honorable Warrior's Flame", desc: "+20% Crit, 18% Dodge & +4% ATK/turn (\u221e).", critPct: 20, dodgePct: 18, atkPerTurnPct: 4 }
       },
-      { id: "eis_shenron", name: "Eis Shenron (Three-Star)", short: "Eis Shenron", series: "GT", rarity: "SR", role: "Defense",
+      { id: "eis_shenron", name: "Eis Shenron (Three-Star)", short: "Eis", series: "GT", rarity: "SR", role: "Defense",
         tags: ["GT", "Shadow Dragon", "Dragon", "Wish-Born"], hp: 1180, atk: 222, def: 136,
         palette: ["#38bdf8", "#0c4a6e", "#e0f2fe"], emblem: "EIS",
         skills: [
@@ -4470,7 +4542,7 @@
         ],
         passive: { name: "Six-Star Gale", desc: "16% Dodge & heals 2% Max Team HP/turn.", dodgePct: 16, healPerTurnPct: 2 }
       },
-      { id: "rage_shenron", name: "Rage Shenron (Five-Star)", short: "Rage Shenron", series: "GT", rarity: "SR", role: "Defense",
+      { id: "rage_shenron", name: "Rage Shenron (Five-Star)", short: "Rage", series: "GT", rarity: "SR", role: "Defense",
         tags: ["GT", "Shadow Dragon", "Dragon", "Wish-Born"], hp: 1260, atk: 218, def: 140,
         palette: ["#a855f7", "#3b0764", "#f3e8ff"], emblem: "RGE",
         skills: [
@@ -4480,7 +4552,7 @@
         ],
         passive: { name: "Five-Star Storm", desc: "+4% DEF/turn (\u221e) & +12% Counter.", defPerTurnPct: 4, counterPct: 12 }
       },
-      { id: "haze_shenron", name: "Haze Shenron (Two-Star)", short: "Haze Shenron", series: "GT", rarity: "R", role: "Support",
+      { id: "haze_shenron", name: "Haze Shenron (Two-Star)", short: "Haze", series: "GT", rarity: "R", role: "Support",
         tags: ["GT", "Shadow Dragon", "Dragon", "Wish-Born"], hp: 960, atk: 168, def: 98,
         palette: ["#84cc16", "#1a2e05", "#ecfccb"], emblem: "HZE",
         skills: [
@@ -4563,19 +4635,19 @@
           targetId: "eren_decapitated",
           artId: "eren_decapitated",
           name: "Eren (Decapitated)",
-          short: "Eren Decap.",
+          short: "Eren Decap",
           emblem: "ERD",
           role: "Defense",
           secondaryRole: "Support",
           palette: ["#f59e0b", "#64748b"],
           tags: ["Collab", "Attack on Titan", "Transform", "Buddy"],
-          hp: 1490, atk: 295, def: 176,
+          hp: 1580, atk: 295, def: 205,
           skills: [
-            { name: "Founding Echo", req: 0, spend: 0, type: "damage", mult: 0.95, stackDef: 6, cleanse: true, desc: "0.95x ATK, +6% DEF (\u221e) & cleanse debuffs." },
-            { name: "Paths Bulwark", req: 2, spend: 1, type: "shield", pct: 50, bonusDmg: 0.90, turns: 1, desc: "50% DR on next hit & 0.90x ATK. Spends 1 Ki." },
-            { name: "Final Freedom", req: 4, spend: 2, type: "heal", pct: 20, bonusDmg: 1.10, cleanse: true, desc: "Heal 20% HP, 1.10x ATK & cleanse debuffs. Spends 2 Ki." }
+            { name: "Founding Echo", req: 0, spend: 0, type: "damage", mult: 0.95, stackDef: 10, cleanse: true, desc: "0.95x ATK, +10% DEF (\u221e) & cleanse debuffs." },
+            { name: "Paths Bulwark", req: 2, spend: 1, type: "shield", pct: 65, bonusDmg: 0.90, turns: 1, desc: "65% DR on next hit & 0.90x ATK. Spends 1 Ki." },
+            { name: "Final Freedom", req: 4, spend: 2, type: "heal", pct: 28, bonusDmg: 1.10, cleanse: true, desc: "Heal 28% HP, 1.10x ATK & cleanse debuffs. Spends 2 Ki." }
           ],
-          passive: { name: "Founding Will", desc: "+8% DEF/turn (\u221e) & Heal 3% HP/turn.", defPerTurnPct: 8, healPerTurnPct: 3 },
+          passive: { name: "Founding Will", desc: "+12% DEF/turn (\u221e) & Heal 5% HP/turn.", defPerTurnPct: 12, healPerTurnPct: 5 },
           buddy: { name: "Mikasa", label: "Ackerman Slash", chancePct: 35, cleanse: true, dmgMult: 0.30, desc: "35% chance/turn: cleanse debuffs & 0.30x ATK slash." }
         }
       }
@@ -4692,15 +4764,15 @@
       goku_ui:          { name: "Ultra Instinct",      desc: "30% chance to dodge attacks & +15% Crit.", dodgePct: 30, critPct: 15 },
       gohan_beast:      { name: "Beast Awakening", desc: "+32% Crit & +42% ATK when Team HP < 50%.", critPct: 32, lowHpAtkPct: 42 },
       xeno_goku_lb4:    { name: "Limit Breaker Drive", desc: "42% Add. Atk, +8% ATK/turn (∞) & +22% Crit.", addAtkPct: 42, atkPerTurnPct: 8, critPct: 22 },
-      beerus:           { name: "Destroyer Instinct",  desc: "25% Counter on hit & +15% Crit.", counterPct: 25, critPct: 15 },
-      gogeta_blue_ev:   { name: "Evolved Fusion",      desc: "35% Add. Atk, +25% Crit & +5% ATK/turn (∞).", addAtkPct: 35, critPct: 25, atkPerTurnPct: 5 },
+      beerus:           { name: "Destroyer Instinct",  desc: "25% Counter, +25% Crit & +6% ATK/turn (∞).", counterPct: 25, critPct: 25, atkPerTurnPct: 6 },
+      gogeta_blue_ev:   { name: "Evolved Fusion",      desc: "40% Add. Atk, +30% Crit & +8% ATK/turn (∞).", addAtkPct: 40, critPct: 30, atkPerTurnPct: 8 },
       xeno_gogeta_ssj4: { name: "Primal Fusion", desc: "38% Add. Atk & +28% Crit.", addAtkPct: 38, critPct: 28 },
       moro:             { name: "Planet Energy Drain", desc: "30% Lifesteal, +6% ATK/turn (∞) & +1 turn-1 Reserve Ki.", lifestealPct: 30, atkPerTurnPct: 6, startKiBonus: 1 },
       black_frieza: { name: "Ten-Year Evolution", desc: "28% Crit & 28% Add. Atk.", critPct: 28, addAtkPct: 28 },
       gas: { name: "Instinctive Arsenal", addAtkPct: 35, atkOnHitPct: 8, desc: "35% Add. Atk & +8% ATK on hit (∞)." },
       kid_buu:          { name: "Chaos Regeneration",  desc: "20% Lifesteal & heals 4% Team HP/turn.", lifestealPct: 20, healPerTurnPct: 4 },
       ssj4_jotaro:      { name: "Star Platinum Instinct", desc: "+6% ATK/turn (∞) & 20% Add. Atk. On 3/3 Collab team: +12% ATK/turn (∞) & +15% Crit.", atkPerTurnPct: 6, addAtkPct: 20, fullCollabAtkTurnPct: 12, fullCollabCritPct: 15 },
-      kirby:            { name: "Inhale Copy",            desc: "15% Dodge & heals 4% Team HP/turn.", dodgePct: 15, healPerTurnPct: 4 },
+      kirby:            { name: "Inhale Copy",            desc: "Copies highest-ATK ally's ATK, 15% Dodge & heals 4% Team HP/turn.", mirrorCopy: true, dodgePct: 15, healPerTurnPct: 4 },
       mario:            { name: "Super Star",             desc: "+15% Crit & 20% Add. Atk.", critPct: 15, addAtkPct: 20 },
       luigi:            { name: "Poltergust Shield",      desc: "+6% DEF/turn (∞) & 15% Dodge.", defPerTurnPct: 6, dodgePct: 15 },
       pacman:           { name: "Power Pellet",           desc: "+1 turn-1 Reserve Ki & 15% Lifesteal.", startKiBonus: 1, lifestealPct: 15 },
@@ -4726,10 +4798,10 @@
       golden_cooler: { name: "Imperial Precision", desc: "+25% Crit, 28% Add. Atk & +6% ATK/turn (\u221e).", critPct: 25, addAtkPct: 28, atkPerTurnPct: 6 },
       vegeta_ue:        { name: "Ultra Ego",           desc: "+12% ATK on hit (∞), +20% Crit & 20% Counter.", atkOnHitPct: 12, critPct: 20, counterPct: 20 },
       jiren_fp:         { name: "Absolute Strength", desc: "38% Counter, +10% ATK/turn (∞) & +22% Crit.", counterPct: 38, atkPerTurnPct: 10, critPct: 22 },
-      granolah:         { name: "Evolved Left Eye",    desc: "+35% Crit chance on all attacks.", critPct: 35 },
+      granolah:         { name: "Evolved Left Eye",    desc: "+35% Crit chance & Nullifies enemy Dodge.", critPct: 35, nullifyDodge: true },
       cell_max:         { name: "Rampaging Bio-Armor", desc: "+8% ATK on hit (∞), +7% DEF/turn (∞) & 22% Counter.", atkOnHitPct: 8, defPerTurnPct: 7, counterPct: 22 },
       fu_dark_king:     { name: "Dark Experiment",     desc: "15% Lifesteal & +1 turn-1 Reserve Ki.", lifestealPct: 15, startKiBonus: 1 },
-      crimson_black:    { name: "Godly Bloodlust",     desc: "+5% ATK/turn (∞) & +15% Crit.", atkPerTurnPct: 5, critPct: 15 },
+      crimson_black:    { name: "Godly Bloodlust",     desc: "+8% ATK/turn (∞) & +22% Crit.", atkPerTurnPct: 8, critPct: 22 },
       golden_frieza_uss: { name: "Calculated Fury", desc: "+8% ATK/turn (\u221e), +24% Crit & 16% Dodge.", atkPerTurnPct: 8, critPct: 24, dodgePct: 16 },
       elec:             { name: "Broker's Leverage",   desc: "+1 turn-1 Reserve Ki & 15% Dodge.", startKiBonus: 1, dodgePct: 15 },
       dende:            { name: "Dragon Clan Grace",   desc: "Auto-heals 6% Max Team HP every turn.", healPerTurnPct: 6 },
@@ -4741,7 +4813,7 @@
       gamma1:           { name: "Stoic Defender",      desc: "+5% DEF every turn (∞) & 15% Counter.", defPerTurnPct: 5, counterPct: 15 },
       gamma2:           { name: "Heroic Blitz",        desc: "25% Add. Atk & +10% Crit.", addAtkPct: 25, critPct: 10 },
       broly_dbs:        { name: "Wrathful Growth",     desc: "+8% ATK when hit (∞) & 20% Counter.", atkOnHitPct: 8, counterPct: 20 },
-      mechikabura:      { name: "Dark Void Drain",     desc: "18% Lifesteal on all attacks.", lifestealPct: 18 },
+      mechikabura:      { name: "Dark Void Drain",     desc: "18% Lifesteal & +5% DEF/turn (∞).", lifestealPct: 18, defPerTurnPct: 5 },
       xeno_trunks:      { name: "Patrol Captain",      desc: "+1 turn-1 Reserve Ki & 10% Dodge.", startKiBonus: 1, dodgePct: 10 },
       hit:              { name: "Time-Skip Assassin",  desc: "20% Dodge & +30% Crit.", dodgePct: 20, critPct: 30 },
       merus:            { name: "Angel Trainee",       desc: "20% Dodge & +1 turn-1 Reserve Ki.", dodgePct: 20, startKiBonus: 1 },
@@ -4761,7 +4833,7 @@
       gohan_base:       { name: "Hidden Potential",    desc: "+20% ATK when Team HP < 50% & +10% Crit.", lowHpAtkPct: 20, critPct: 10 },
       // New Option A + B Passives
       super_vegito: { name: "Potara Counter", desc: "40% Counter on hit & 28% Add. Atk.", counterPct: 40, addAtkPct: 28 },
-      gohan_ssj2_youth: { name: "Father-Son Resolve",  desc: "+40% ATK when Team HP < 50% & +25% Crit.", lowHpAtkPct: 40, critPct: 25 },
+      gohan_ssj2_youth: { name: "Father-Son Resolve",  desc: "20% Add. Atk, +25% Crit & +35% ATK when Team HP < 50%.", addAtkPct: 20, critPct: 25, lowHpAtkPct: 35 },
       fused_zamasu:     { name: "Immortal Wrath",      desc: "Heals 6% Max Team HP/turn, +6% DEF/turn (∞) & 25% Counter.", healPerTurnPct: 6, defPerTurnPct: 6, counterPct: 25 },
       ssj4_goku_gt:     { name: "Primal Apex", desc: "35% Add. Atk & 50% Counter.", addAtkPct: 35, counterPct: 50 },
       omega_shenron: { name: "Minus Energy Aura", desc: "+9% DEF/turn (\u221e), 32% Counter & heals 3% Team HP/turn.", defPerTurnPct: 9, counterPct: 32, healPerTurnPct: 3 },
@@ -4774,7 +4846,7 @@
       super_baby_2:     { name: "Revenge Hatred",      desc: "Heals 3% Max Team HP/turn & +5% ATK/turn (∞).", healPerTurnPct: 3, atkPerTurnPct: 5 },
       future_trunks_z:  { name: "Hope of the Future",  desc: "+18% Crit & 15% Add. Atk.", critPct: 18, addAtkPct: 15 },
       gotenks_ssj3:     { name: "Wild Combo",          desc: "28% Add. Atk & 10% Dodge.", addAtkPct: 28, dodgePct: 10 },
-      dyspo:            { name: "Light Bullet",        desc: "28% Dodge chance.", dodgePct: 28 },
+      dyspo:            { name: "Light Bullet",        desc: "28% Dodge & Momentum Chain (+10% ATK/Crit per no-hit turn, max 3).", dodgePct: 28, momentumChain: true },
       cabba:            { name: "Universe 6 Pride",    desc: "+1 turn-1 Reserve Ki & +20% ATK if HP < 50%.", startKiBonus: 1, lowHpAtkPct: 20 },
       super_17:         { name: "Energy Absorption",   desc: "Heals 3% Max Team HP/turn & 20% Counter.", healPerTurnPct: 3, counterPct: 20 },
       pan_gt:           { name: "Endless Energy",      desc: "+1 turn-1 Reserve Ki & 18% Dodge.", startKiBonus: 1, dodgePct: 18 },
@@ -4810,6 +4882,14 @@
       naturon_shenron:   { name: "Seven-Star Earth", desc: "+3% DEF/turn (\u221e).", defPerTurnPct: 3 },
     };
     ROSTER.forEach(c => { c.passive = PASSIVES[c.id] || { name: "Fighter's Spirit", desc: "Steady combatant." }; });
+
+    function getPassive(charOrId) {
+      if (!charOrId) return {};
+      if (typeof charOrId === "string") {
+        return (typeof ROSTER_MAP !== "undefined" && ROSTER_MAP[charOrId] && ROSTER_MAP[charOrId].passive) || PASSIVES[charOrId] || {};
+      }
+      return charOrId.passive || (charOrId.id && PASSIVES[charOrId.id]) || {};
+    }
 
     const ROSTER_MAP = Object.fromEntries(ROSTER.map(c => [c.id, c]));
     const RARITY_ORDER = { LR: 4, SSR: 3, SR: 2, R: 1 };
@@ -5032,6 +5112,7 @@
         },
         team: ["gamma2", "whis", "piccolo_base"],
         bench: null,
+        teamPresets: [],
         teams: [
           { name: "Team 1", members: ["gamma2", "whis", "piccolo_base"] },
           { name: "Team 2", members: ["goku_base", "vegeta_base", "krillin"] },
@@ -5535,7 +5616,7 @@
           roleCls: "text-amber-200", seriesLabel: "DBS"
         },
         gogeta_blue_ev: {
-          uri: GOGETA_BLUE_EV_DATA_URI, alt: "Gogeta Blue Evolved",
+          uri: GOGETA_BLUE_EV_DATA_URI, alt: "Gogeta (SSB Evolved)",
           bg: "radial-gradient(circle at 50% 45%, #0ea5e999, #08122b 78%)",
           border: "#38bdf899", glow: "drop-shadow-[0_0_9px_rgba(56,189,248,0.85)]",
           roleCls: "text-sky-200", seriesLabel: "SDBH"
@@ -6756,6 +6837,7 @@
         ${totals.benchHpBonus ? `<span class="px-3 py-1 bg-amber-500/15 border border-amber-400/50 text-amber-200 text-xs font-black uppercase">BENCH +${totals.benchHpBonus} HP / +${totals.benchDefBonus} DEF</span>` : ""}
       `;
 
+      if (typeof renderTeamPresets === "function") renderTeamPresets();
       document.getElementById("teamSlotsContainer").innerHTML = state.save.team.map((id, idx) => {
         const c = ROSTER_MAP[id];
         const st = getScaledStats(id);
@@ -7847,7 +7929,11 @@
           burn: { pct: 0, turns: 0 },
           stunTurns: 0,
           guaranteedDodgeNext: pUnits.some(u => (getPassive(u.char) || {}).guaranteedDodgeStart),
-          atkDebuff: { pct: 0, turns: 0 }
+          atkDebuff: { pct: 0, turns: 0 },
+          executionerMark: false,
+          momentumStacks: 0,
+          tookHitThisTurn: false,
+          meter: pUnits.reduce((acc, u) => { acc[u.char.id] = { name: u.char.short, dmg: 0, crits: 0, heals: 0, dodges: 0, mit: 0 }; return acc; }, {})
         },
         cpu: {
           name: cfg.cpuName,
@@ -7862,7 +7948,10 @@
           burn: { pct: 0, turns: 0 },
           stunTurns: 0,
           guaranteedDodgeNext: cUnits.some(u => (getPassive(u.char) || {}).guaranteedDodgeStart),
-          atkDebuff: { pct: 0, turns: 0 }
+          atkDebuff: { pct: 0, turns: 0 },
+          executionerMark: false,
+          momentumStacks: 0,
+          tookHitThisTurn: false
         },
         lastAnim: {}
       };
@@ -7937,8 +8026,8 @@
       const hpPct = b.player.hp / Math.max(1, b.player.maxHp);
       const cShield = b.cpu.shieldPct || 0;
       const healPick = usable.find(x => x.sk.type === "heal");
-      const utilPick = usable.find(x => ["buffAtk", "buffDef", "shield", "gainKi", "stealKi", "debuffDef"].includes(x.sk.type));
-      const setupPick = usable.find(x => ["buffAtk", "debuffDef", "gainKi", "stealKi"].includes(x.sk.type));
+      const utilPick = usable.find(x => ["buffAtk", "buffDef", "shield", "gainKi", "stealKi", "debuffDef", "debuffAtk"].includes(x.sk.type) || x.sk.applyMark);
+      const setupPick = usable.find(x => ["buffAtk", "debuffDef", "debuffAtk", "gainKi", "stealKi"].includes(x.sk.type) || x.sk.applyMark);
       const bigUlt = usable[usable.length - 1];
       const dualBurstUlt = ((b.ultsThisTurn || 0) >= 1 && checkDualBurstTag(u, b))
         ? [...usable].reverse().find(x => x.sk.type === "damage" && ((x.sk.mult || 0) >= 2.2 || (x.sk.spend || 0) >= 2))
@@ -7947,6 +8036,8 @@
       if (healPick && hpPct < 0.45) return healPick;
       if (dualBurstUlt && cShield < 45) return dualBurstUlt;
       if (cShield >= 45 && (bigUlt.sk.spend || 0) >= 2 && utilPick) return utilPick;
+      if (bigUlt.sk.hpCostPct && hpPct < 0.28 && usable.length > 1) return usable.find(x => !x.sk.hpCostPct) || bigUlt;
+      if (!b.cpu.executionerMark && setupPick && setupPick.sk.applyMark && b.player.units.some(pu => !pu.acted && pu !== u)) return setupPick;
       if (b.turn <= 2 && hpPct >= 0.6 && setupPick && (bigUlt.sk.req <= 3 ? false : true)) return setupPick;
       return bigUlt;
     }
@@ -7975,7 +8066,7 @@
       for (let i = 0; i < b.player.units.length; i++) {
         const u = b.player.units[i];
         if (!u.acted && !u.assistUsed && canTagSwitchUnit("player", u)) {
-          const hasDebuff = (b.player.burn && b.player.burn.turns > 0) || (b.player.defDebuff && b.player.defDebuff.turns > 0) || b.player.stunTurns > 0;
+          const hasDebuff = (b.player.burn && b.player.burn.turns > 0) || (b.player.defDebuff && b.player.defDebuff.turns > 0) || (b.player.atkDebuff && b.player.atkDebuff.turns > 0) || b.player.stunTurns > 0;
           const cpuHasKi = b.cpu.units.some(cu => cu.ki >= 1);
           const wantSwitch =
             (u.id === "ui_goku_ue_vegeta" && (hasDebuff || b.cpu.hp < b.cpu.maxHp * 0.35)) ||
@@ -8057,8 +8148,14 @@
     }
 
     function effectiveAtk(unit, side) {
-      const p = unit.char.passive || {};
-      let a = unit.atk * (1 + (unit.atkStackPct || 0) / 100);
+      const p = getPassive(unit.char);
+      let baseAtk = unit.atk;
+      if (p.mirrorCopy && side && side.units && side.units.length > 1) {
+        const bestAlly = Math.max(...side.units.filter(u => u !== unit).map(u => u.atk * (1 + (u.atkStackPct || 0) / 100)));
+        if (bestAlly > baseAtk) baseAtk = bestAlly;
+      }
+      let a = baseAtk * (1 + (unit.atkStackPct || 0) / 100);
+      if (p.momentumChain && side && (side.momentumStacks || 0) > 0) a *= (1 + side.momentumStacks * 0.10);
       if (p.lowHpAtkPct && side.hp < side.maxHp * 0.5) a *= (1 + p.lowHpAtkPct / 100);
       if (side.atkBuff.turns > 0) a *= (1 + side.atkBuff.pct / 100);
       return Math.round(a);
@@ -8295,10 +8392,11 @@
         if (dp.guaranteedDodge || dc >= 100) return sum;
         return sum + dc;
       }, 0);
-      const nullifyDodge = !!skill.nullifyDodge;
+      const nullifyDodge = !!skill.nullifyDodge || !!attP.nullifyDodge;
       const effectiveDodge = nullifyDodge ? 0 : ((defSide.guaranteedDodgeNext || hasGuaranteedDodge) ? 100 : teamDodgePool);
       if (!isFollowUp && !nullifyDodge && effectiveDodge > 0 && Math.random() * 100 < effectiveDodge) {
         if (defSide.guaranteedDodgeNext) defSide.guaranteedDodgeNext = false;
+        if (targetSideKey === "player" && defSide.meter && defSide.meter[defSide.units[0]?.char?.id]) defSide.meter[defSide.units[0].char.id].dodges += 1;
         spawnFloat(targetSideKey, "DODGE!", "text-cyan-300");
         addLog(`${defSide.name || "Your team"} DODGED ${unit.char.short}'s ${skill.name}!`);
         return 0;
@@ -8317,14 +8415,16 @@
         if (mp.guaranteedCrit || mc >= 100) return sum; // keep guaranteed crits strictly local
         return sum + mc;
       }, 0);
+      const momentumCrit = (attP.momentumChain && attSide.momentumStacks) ? attSide.momentumStacks * 10 : 0;
       const critChance = (attGuaranteedPassiveCrit || skillGuaranteedCrit)
         ? 100
-        : (teamPassiveCritPool + (attSide.synCritPct || 0) + fullCollabBonusCrit + (skill.critBonus || 0));
+        : (teamPassiveCritPool + (attSide.synCritPct || 0) + fullCollabBonusCrit + (skill.critBonus || 0) + momentumCrit);
       const isCrit = critChance > 0 && Math.random() * 100 < critChance;
       if (attSide.atkDebuff && attSide.atkDebuff.turns > 0) {
         raw *= Math.max(0.2, 1 - attSide.atkDebuff.pct / 100);
       }
       if (isCrit) raw *= 1.5;
+      if (defSide.executionerMark) { raw *= 1.35; defSide.executionerMark = false; spawnFloat(targetSideKey, "MARK +35%!", "text-fuchsia-300"); addLog(`⚡ Executioner Mark popped for +35% bonus damage!`); }
 
       const roleMult = getRoleAdvantageMult(unit.char.role, defSide.units);
       raw *= roleMult;
@@ -8370,11 +8470,18 @@
       }
       if (defSide.shieldPct > 0) {
         const drPct = defSide.shieldPct;
+        if (targetSideKey === "player" && defSide.meter && defSide.meter[defSide.units[0]?.char?.id]) defSide.meter[defSide.units[0].char.id].mit += Math.round(appliedDmg * (drPct / 100));
         appliedDmg = Math.max(10, Math.round(appliedDmg * (1 - drPct / 100)));
         notes.push(`DR -${drPct}%`);
         defSide.shieldPct = 0;
       }
       defSide.hp = Math.max(0, defSide.hp - appliedDmg);
+      if (appliedDmg > 0) defSide.tookHitThisTurn = true;
+      if (attackerSideKey === "player" && attSide.meter) {
+        if (!attSide.meter[unit.char.id]) attSide.meter[unit.char.id] = { name: unit.char.short, dmg: 0, crits: 0, heals: 0, dodges: 0, mit: 0 };
+        attSide.meter[unit.char.id].dmg += appliedDmg;
+        if (isCrit) attSide.meter[unit.char.id].crits += 1;
+      }
       if (defSide.hp <= 0) checkRevive(targetSideKey);
       const floatTxt = (capNote && appliedDmg !== rawHitDmg) ? `${isCrit ? "CRIT " : ""}-${appliedDmg} (${rawHitDmg})` : `${isCrit ? "CRIT " : ""}-${appliedDmg}`;
       spawnFloat(targetSideKey, floatTxt, isCrit ? "text-amber-300" : "text-rose-400");
@@ -8542,7 +8649,28 @@
             if (sk.stackDef) { unit.defStackPct = (unit.defStackPct || 0) + sk.stackDef; spawnFloat(sideKey, `+${sk.stackDef}% DEF ∞`, "text-indigo-200"); }
             if (sk.cleanse) { side.defDebuff = { pct: 0, turns: 0 }; side.burn = { pct: 0, turns: 0 }; side.stunTurns = 0; }
             if (sk.burn) { const bObj = typeof sk.burn === "number" ? { pct: 5, turns: sk.burn } : sk.burn; opp.burn = { pct: Math.max(opp.burn.pct || 0, bObj.pct || 5), turns: Math.max(opp.burn.turns || 0, bObj.turns || 2) }; }
-            if (sk.stun) { opp.stunTurns = (opp.stunTurns || 0) + 1; }
+            if (sk.debuffAtk && sk.type !== "debuffAtk") {
+        const aPct = sk.debuffAtk.pct || 0;
+        const aTurns = sk.debuffAtk.turns || 2;
+        if (aPct > 0) {
+          const nextAtkDeb = opp.atkDebuff.turns > 0 ? Math.min(60, opp.atkDebuff.pct + aPct) : aPct;
+          opp.atkDebuff = { pct: nextAtkDeb, turns: Math.max(opp.atkDebuff.turns, aTurns) };
+          spawnFloat(oppKey, `-${aPct}% ATK`, "text-sky-300");
+          addLog(`${unit.char.short} lowered enemy ATK by ${aPct}% (${nextAtkDeb}% total, ${aTurns}t)!`);
+        }
+      }
+      if (sk.applyMark) {
+        opp.executionerMark = true;
+        spawnFloat(oppKey, "MARKED!", "text-fuchsia-300");
+        addLog(`${unit.char.short} applied Executioner Mark (+35% on next ally attack)!`);
+      }
+      if (sk.hpCostPct && sk.hpCostPct > 0) {
+        const costHp = Math.min(Math.max(0, side.hp - 1), Math.round(side.hp * (sk.hpCostPct / 100)));
+        side.hp = Math.max(1, side.hp - costHp);
+        spawnFloat(sideKey, `-${costHp} HP`, "text-rose-400");
+        addLog(`${unit.char.short} sacrificed ${costHp} HP (${sk.hpCostPct}%) for ${sk.name}!`);
+      }
+      if (sk.stun) { opp.stunTurns = (opp.stunTurns || 0) + 1; }
             if (b.cpu.hp <= 0) finishBattle(true);
             else if (b.player.hp <= 0) finishBattle(false);
             else renderBattleArena();
@@ -8613,6 +8741,12 @@
         } else {
           addLog(`${unit.char.short} used ${sk.name}, but no Ki to steal.`);
         }
+        if (sk.amount && sk.amount > 0) {
+          if (sideKey === "player") b.reserveKi = (b.reserveKi || 0) + sk.amount;
+          else unit.ki = (unit.ki || 0) + sk.amount;
+          spawnFloat(sideKey, `+${sk.amount} KI`, "text-cyan-300");
+          addLog(`${unit.char.short} also gained +${sk.amount} Reserve Ki!`);
+        }
         AudioFX.kiAttach();
         if (sk.bonusDmg) applyDamage(sideKey, unit, sk, oppKey, sk.bonusDmg);
       } else if (sk.type === "debuffDef") {
@@ -8620,6 +8754,13 @@
         opp.defDebuff = { pct: nextDebuffPct, turns: Math.max(opp.defDebuff.turns, sk.turns) };
         spawnFloat(oppKey, `-${sk.pct}% DEF (-${nextDebuffPct}%)`, "text-amber-300");
         addLog(`${unit.char.short} used ${sk.name} (enemy -${sk.pct}% DEF -> -${nextDebuffPct}% total).`);
+        if (sk.bonusDmg) applyDamage(sideKey, unit, sk, oppKey, sk.bonusDmg);
+        else AudioFX.hit();
+      } else if (sk.type === "debuffAtk") {
+        const nextAtkDeb = opp.atkDebuff.turns > 0 ? Math.min(60, opp.atkDebuff.pct + sk.pct) : sk.pct;
+        opp.atkDebuff = { pct: nextAtkDeb, turns: Math.max(opp.atkDebuff.turns, sk.turns || 2) };
+        spawnFloat(oppKey, `-${sk.pct}% ATK`, "text-sky-300");
+        addLog(`${unit.char.short} used ${sk.name} (enemy -${sk.pct}% ATK -> -${nextAtkDeb}% total, ${sk.turns || 2}t).`);
         if (sk.bonusDmg) applyDamage(sideKey, unit, sk, oppKey, sk.bonusDmg);
         else AudioFX.hit();
       }
@@ -8637,6 +8778,7 @@
       }
       if (sk.cleanse) {
         side.defDebuff = { pct: 0, turns: 0 };
+        side.atkDebuff = { pct: 0, turns: 0 };
         side.burn = { pct: 0, turns: 0 };
         side.stunTurns = 0;
         spawnFloat(sideKey, "CLEANSED!", "text-cyan-200");
@@ -8661,6 +8803,7 @@
       if (sk.healPct && sk.type !== "heal") {
         const hAmt = Math.round(side.maxHp * (sk.healPct / 100));
         side.hp = Math.min(side.maxHp, side.hp + hAmt);
+        if (sideKey === "player" && side.meter && side.meter[unit.char.id]) side.meter[unit.char.id].heals += hAmt;
         spawnFloat(sideKey, `+${hAmt} HP`, "text-emerald-300");
         addLog(`${unit.char.short} healed ${hAmt} HP (${sk.healPct}%)!`);
       }
@@ -8743,7 +8886,7 @@
             const pShield = b.player.shieldPct || 0;
             const roleAdv = getRoleAdvantageMult(u.char.role, b.player.units);
             const healPick = usable.find(x => x.sk.type === "heal");
-            const utilPick = usable.find(x => ["buffAtk", "buffDef", "shield", "gainKi", "stealKi", "debuffDef"].includes(x.sk.type));
+            const utilPick = usable.find(x => ["buffAtk", "buffDef", "shield", "gainKi", "stealKi", "debuffDef", "debuffAtk"].includes(x.sk.type) || x.sk.applyMark);
             const bigUlt = usable[usable.length - 1];
             let chosen = bigUlt;
             if (healPick && b.cpu.hp < b.cpu.maxHp * 0.45) {
@@ -8765,6 +8908,14 @@
         tickBuffs(b.player);
         tickBuffs(b.cpu);
         b.turn += 1;
+      if (b.player) {
+        if (!b.player.tookHitThisTurn && b.player.units.some(u => getPassive(u.char).momentumChain)) {
+          b.player.momentumStacks = Math.min(3, (b.player.momentumStacks || 0) + 1);
+        } else if (b.player.tookHitThisTurn) {
+          b.player.momentumStacks = 0;
+        }
+        b.player.tookHitThisTurn = false;
+      }
         b.ultsThisTurn = 0;
         b.ultUnitIdsThisTurn = [];
         b.bossDmgTakenThisTurn = 0;
@@ -8894,6 +9045,25 @@
           ? `Best Wave: ${state.save.endlessBestWave || 0}. Prior wave rewards are already saved!`
           : "Attach Ki strategically or Star-Up your fighters by opening packs!";
         document.getElementById("resultRewardBox").textContent = `+${consolation} Consolation Dragon Stones`;
+      }
+      const mvpBox = document.getElementById("resultMvpBox");
+      if (mvpBox && b.player && b.player.meter) {
+        const rows = Object.values(b.player.meter).filter(r => r.dmg || r.heals || r.dodges || r.mit);
+        if (rows.length) {
+          const maxDmg = Math.max(1, ...rows.map(r => r.dmg));
+          mvpBox.innerHTML = `<div class="text-[10px] font-black uppercase tracking-wider text-amber-300">Battle MVP Breakdown</div>` +
+            rows.sort((a, b2) => b2.dmg - a.dmg).map((r, idx) => `
+              <div class="text-[11px] space-y-0.5">
+                <div class="flex justify-between gap-2 text-slate-200 font-bold">
+                  <span>${idx === 0 && r.dmg > 0 ? "👑 " : ""}${r.name}</span>
+                  <span class="font-mono text-amber-200">${r.dmg.toLocaleString()} DMG${r.crits ? ` · ${r.crits}C` : ""}${r.heals ? ` · +${r.heals}H` : ""}${r.dodges ? ` · ${r.dodges}D` : ""}</span>
+                </div>
+                <div class="h-1.5 bg-slate-800 rounded overflow-hidden"><div class="h-full bg-gradient-to-r from-amber-400 to-orange-500" style="width:${Math.max(2, Math.round(r.dmg / maxDmg * 100))}%"></div></div>
+              </div>`).join("");
+          mvpBox.classList.remove("hidden");
+        } else {
+          mvpBox.classList.add("hidden");
+        }
       }
       modal.classList.remove("hidden");
       clearAutoTimers();
