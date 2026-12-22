@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ki Clash — Quick Character Builder</title>
+  <style>
+    :root {
+      --bg: #070910;
+      --card: #0f1422;
+      --card-2: #141b2e;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #facc15;
+      --cyan: #38bdf8;
+      --purple: #a855f7;
+      --green: #34d399;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1b1636 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+    }
+    .wrap { max-width: 840px; margin: 0 auto; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .mode-bar {
+      display: inline-flex;
+      gap: 6px;
+      background: rgba(10, 14, 24, 0.85);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .mode-btn:hover { color: #f8fafc; }
+    .mode-btn.active {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: rgba(250, 204, 21, 0.6);
+      color: var(--gold);
+    }
+    .panel {
+      background: rgba(15, 20, 34, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      background: #080c16;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.14s ease;
+    }
+    input:focus, textarea:focus { border-color: var(--gold); }
+    textarea { resize: vertical; min-height: 68px; line-height: 1.4; }
+    /* Custom Game-Style Dropdown */
+    .cselect { position: relative; }
+    .cselect-btn {
+      width: 100%;
+      background: #080c16;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      padding: 9px 34px 9px 11px;
+      font-size: 13.5px;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+      position: relative;
+    }
+    .cselect-btn:hover { border-color: var(--cyan); }
+    .cselect.open .cselect-btn {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.14);
+    }
+    .cselect-btn::after {
+      content: "▾";
+      position: absolute;
+      right: 11px;
+      color: var(--gold);
+      font-size: 12px;
+      transition: transform 0.14s ease;
+    }
+    .cselect.open .cselect-btn::after { transform: rotate(180deg); }
+    .cselect-btn.is-placeholder { color: var(--muted); }
+    .cselect-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: rgba(11, 15, 27, 0.98);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .cselect.open .cselect-menu { display: block; }
+    .cselect-opt {
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: background 0.1s ease, color 0.1s ease;
+    }
+    .cselect-opt:hover {
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
+    }
+    .cselect-opt.selected {
+      background: rgba(250, 204, 21, 0.18);
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0a0f1c;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s ease;
+    }
+    .pill:hover { border-color: var(--cyan); color: #fff; }
+    .pill.active {
+      background: rgba(250, 204, 21, 0.18);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .pill.mech-active {
+      background: rgba(168, 85, 247, 0.22);
+      border-color: var(--purple);
+      color: #e9d5ff;
+    }
+    .pill.tag-active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+    .sub-box {
+      background: rgba(10, 15, 28, 0.85);
+      border: 1px solid rgba(168, 85, 247, 0.38);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      display: none;
+    }
+    .sub-box.open { display: block; }
+    .sub-title {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #d8b4fe;
+      margin-bottom: 10px;
+    }
+    .output-box {
+      background: #060911;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #fef08a;
+      min-height: 46px;
+    }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button.act {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    button.act:active { transform: translateY(1px); }
+    .btn-gold { background: var(--gold); color: #111827; }
+    .btn-cyan { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.55); color: #bae6fd; }
+    .btn-green { background: rgba(52, 211, 153, 0.18); border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+    .btn-rose { background: rgba(251, 113, 133, 0.15); border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; }
+    .batch-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .batch-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .batch-rm {
+      background: transparent;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: var(--rose);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #052e16;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .toast.show { opacity: 1; }
+    .hint { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Ki Clash — Character Builder</h1>
+        <div class="sub">Create new fighters or request an Alt Art for an existing character.</div>
+      </div>
+      <a href="./dragon_ball_ki_clash.html" class="pill" style="text-decoration:none;">← Back to Game</a>
+    </header>
+
+    <div class="mode-bar">
+      <button type="button" class="mode-btn active" id="modeNew">New Character</button>
+      <button type="button" class="mode-btn" id="modeAlt">Alt Art for Existing</button>
+    </div>
+
+    <!-- MODE 1: ALT ART FOR EXISTING CHARACTER -->
+    <div class="panel hidden" id="panelAlt">
+      <div class="grid">
+        <div>
+          <label>Existing Character <span class="hint">(required)</span></label>
+          <input id="altExisting" type="text" placeholder="e.g. UI Goku & UE Vegeta" autocomplete="off" />
+        </div>
+        <div>
+          <label>Art Source</label>
+          <div class="cselect" id="csAltArt"></div>
+        </div>
+        <div class="full">
+          <label>Notes <span class="hint">(optional — filename, glow color, label name, etc.)</span></label>
+          <textarea id="altNotes" placeholder="e.g. Use ui ue alt art.png from ai/dragon ball game arts/ and add to the existing character's Alt Art toggle."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE 2: NEW CHARACTER -->
+    <div class="panel" id="panelNew">
+      <div class="grid">
+        <div>
+          <label>Name <span class="hint">(required)</span></label>
+          <input id="fName" type="text" placeholder="e.g. SSJ4 Kefla" autocomplete="off" />
+        </div>
+        <div>
+          <label>Banner</label>
+          <div class="cselect" id="csBanner"></div>
+        </div>
+
+        <div>
+          <label>Rarity</label>
+          <div class="pills" id="pRarity">
+            <span class="pill" data-val="LR">LR</span>
+            <span class="pill" data-val="SSR">SSR</span>
+            <span class="pill" data-val="SR">SR</span>
+            <span class="pill" data-val="R">R</span>
+          </div>
+        </div>
+
+        <div>
+          <label>Role <span class="hint">(type)</span></label>
+          <div class="pills" id="pRole">
+            <span class="pill" data-val="Offense">Offense</span>
+            <span class="pill" data-val="Defense">Defense</span>
+            <span class="pill" data-val="Support">Support</span>
+          </div>
+        </div>
+
+        <div>
+          <label>Series</label>
+          <div class="pills" id="pSeries">
+            <span class="pill" data-val="DBS">DBS</span>
+            <span class="pill" data-val="DBZ">DBZ</span>
+            <span class="pill" data-val="GT">GT</span>
+            <span class="pill" data-val="SDBH">SDBH</span>
+            <span class="pill" data-val="Super Hero">Super Hero</span>
+            <span class="pill" data-val="Collab">Collab</span>
+          </div>
+        </div>
+
+        <div>
+          <label>Target Tier <span class="hint">(LRs min B / ≥1000)</span></label>
+          <div class="pills" id="pTier">
+            <span class="pill" data-val="Z">Z</span>
+            <span class="pill" data-val="S+">S+</span>
+            <span class="pill" data-val="S">S</span>
+            <span class="pill" data-val="A">A</span>
+            <span class="pill" data-val="B">B</span>
+            <span class="pill" data-val="C">C</span>
+            <span class="pill" data-val="D">D</span>
+          </div>
+        </div>
+
+        <div class="full">
+          <label>Mechanics <span class="hint">(multi-select — opens extra fields below)</span></label>
+          <div class="pills" id="pMech">
+            <span class="pill" data-mech="Transform">Transform (base)</span>
+            <span class="pill" data-mech="Transformed Form">Transformed Form</span>
+            <span class="pill" data-mech="Revive">Revive</span>
+            <span class="pill" data-mech="Tag Switch">Tag Switch (Duo)</span>
+            <span class="pill" data-mech="Buddy">Buddy</span>
+            <span class="pill" data-mech="Alt Art">Alt Art</span>
+          </div>
+
+          <div id="boxTransform" class="sub-box">
+            <div class="sub-title">Transform Details (Base → Next Form)</div>
+            <div class="grid">
+              <div>
+                <label>Transforms Into</label>
+                <input id="tfTarget" type="text" placeholder="e.g. Evil SSJ5 Kefla & Eevee" />
+              </div>
+              <div>
+                <label>Trigger Condition</label>
+                <input id="tfTrigger" type="text" placeholder="e.g. Evil Kefla (Rosé) on team/bench & enemy ≤ 80% HP" />
+              </div>
+            </div>
+          </div>
+
+          <div id="boxTransformed" class="sub-box">
+            <div class="sub-title">Transformed Form Details</div>
+            <div class="grid">
+              <div class="full">
+                <label>Transformed Form Of <span class="hint">(base character)</span></label>
+                <input id="tfFrom" type="text" placeholder="e.g. SSJ4 Kefla" />
+              </div>
+            </div>
+          </div>
+
+          <div id="boxRevive" class="sub-box">
+            <div class="sub-title">Revive Details</div>
+            <div class="grid">
+              <div>
+                <label>Revives Into</label>
+                <input id="rvTarget" type="text" placeholder="e.g. Eren (Decapitated)" />
+              </div>
+              <div>
+                <label>Revive HP %</label>
+                <input id="rvHp" type="number" min="1" max="100" placeholder="e.g. 50" />
+              </div>
+            </div>
+          </div>
+
+          <div id="boxTagSwitch" class="sub-box">
+            <div class="sub-title">Tag Switch (Duo) Details</div>
+            <div class="grid">
+              <div>
+                <label>Side B / Partner Form</label>
+                <input id="tsPartner" type="text" placeholder="e.g. UE Vegeta" />
+              </div>
+              <div>
+                <label>Side B Role</label>
+                <div class="cselect" id="csTsRole"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="boxBuddy" class="sub-box">
+            <div class="sub-title">Buddy Details</div>
+            <div class="grid">
+              <div>
+                <label>Buddy Full Name</label>
+                <input id="bdName" type="text" placeholder="e.g. Blue-Eyes White Dragon" />
+              </div>
+              <div>
+                <label>Buddy Effect / Chance</label>
+                <input id="bdEffect" type="text" placeholder="e.g. 45% chance: Team +35% ATK (2t)" />
+              </div>
+            </div>
+          </div>
+
+          <div id="boxAltArt" class="sub-box">
+            <div class="sub-title">Alt Art Details</div>
+            <div class="grid">
+              <div class="full">
+                <label>Alt Art Of <span class="hint">(existing character)</span></label>
+                <input id="aaTarget" type="text" placeholder="e.g. UI Goku & UE Vegeta" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="full">
+          <label>Tags <span class="hint">(click chips or type custom comma-separated tags)</span></label>
+          <div class="pills" id="pTags" style="margin-bottom:8px;">
+            <span class="pill" data-tag="Saiyan">Saiyan</span>
+            <span class="pill" data-tag="God Ki">God Ki</span>
+            <span class="pill" data-tag="Fusion">Fusion</span>
+            <span class="pill" data-tag="Time Patrol">Time Patrol</span>
+            <span class="pill" data-tag="Universe 7">Universe 7</span>
+            <span class="pill" data-tag="Z-Fighters">Z-Fighters</span>
+            <span class="pill" data-tag="Hybrid Saiyan">Hybrid Saiyan</span>
+            <span class="pill" data-tag="Magic">Magic</span>
+            <span class="pill" data-tag="Destroyer">Destroyer</span>
+            <span class="pill" data-tag="Heeter">Heeter</span>
+            <span class="pill" data-tag="Transform">Transform</span>
+            <span class="pill" data-tag="Alt Art">Alt Art</span>
+            <span class="pill" data-tag="Buddy">Buddy</span>
+            <span class="pill" data-tag="Duo">Duo</span>
+          </div>
+          <input id="fTags" type="text" placeholder="Extra tags, e.g. Primal, Future, Boss" autocomplete="off" />
+        </div>
+
+        <div>
+          <label>Moves / Passive <span class="hint">(optional)</span></label>
+          <input id="fMoves" type="text" placeholder="e.g. Stuns + dodge + dodge nullification" autocomplete="off" />
+        </div>
+
+        <div>
+          <label>Art <span class="hint">(optional)</span></label>
+          <div class="cselect" id="csArt"></div>
+        </div>
+
+        <div class="full">
+          <label>Notes / Concept for Gemini to interpret <span class="hint">(extra vibe, lore, playstyle, references)</span></label>
+          <textarea id="fNotes" placeholder="e.g. Mainly strong defense ratings with good support ratings too."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <label>Live Output <span class="hint">(paste directly into chat)</span></label>
+      <div id="preview" class="output-box">(type a character name above…)</div>
+      <div class="btns">
+        <button class="act btn-gold" id="btnCopyOne">Copy Current</button>
+        <button class="act btn-cyan" id="btnAdd">+ Add to Batch</button>
+        <button class="act btn-ghost" id="btnResetForm">Clear Fields</button>
+      </div>
+    </div>
+
+    <div class="panel" id="batchPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <label style="margin:0;">Batch Queue (<span id="batchCount">0</span>)</label>
+        <div style="display:flex;gap:6px;">
+          <button class="act btn-green" id="btnCopyAll" style="padding:6px 11px;font-size:11px;">Copy All</button>
+          <button class="act btn-rose" id="btnClearBatch" style="padding:6px 11px;font-size:11px;">Clear Batch</button>
+        </div>
+      </div>
+      <div id="batchList" class="batch-list">
+        <div class="sub">No queued entries yet. Use "+ Add to Batch" to send several at once.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Copied!</div>
+
+  <script>
+    const BATCH_KEY = "ki_clash_char_builder_batch_v1";
+    const state = {
+      mode: "new",
+      rarity: "",
+      role: "",
+      series: "",
+      tier: "",
+      banner: "",
+      art: "",
+      tsRole: "",
+      altArt: "in folder",
+      mechs: new Set(),
+      tags: new Set(),
+      batch: []
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(BATCH_KEY) || "[]");
+      if (Array.isArray(saved)) state.batch = saved;
+    } catch {}
+
+    const $ = id => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 1400);
+    }
+
+    // Custom Dropdown Factory
+    const dropdownRegistry = [];
+    function createCustomSelect(elId, options, stateKey, placeholder) {
+      const root = $(elId);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cselect-btn";
+      const menu = document.createElement("div");
+      menu.className = "cselect-menu";
+
+      function syncLabel() {
+        const val = state[stateKey];
+        const found = options.find(o => o.value === val);
+        btn.textContent = found ? found.label : placeholder;
+        btn.classList.toggle("is-placeholder", !val);
+        [...menu.querySelectorAll(".cselect-opt")].forEach(optEl => {
+          optEl.classList.toggle("selected", optEl.dataset.value === val);
+        });
+      }
+
+      options.forEach(o => {
+        const opt = document.createElement("div");
+        opt.className = "cselect-opt";
+        opt.dataset.value = o.value;
+        opt.textContent = o.label;
+        opt.addEventListener("click", () => {
+          state[stateKey] = o.value;
+          root.classList.remove("open");
+          syncLabel();
+          updatePreview();
+        });
+        menu.appendChild(opt);
+      });
+
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        const wasOpen = root.classList.contains("open");
+        document.querySelectorAll(".cselect.open").forEach(el => el.classList.remove("open"));
+        if (!wasOpen) root.classList.add("open");
+      });
+
+      root.appendChild(btn);
+      root.appendChild(menu);
+      syncLabel();
+      dropdownRegistry.push(syncLabel);
+    }
+
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".cselect.open").forEach(el => el.classList.remove("open"));
+    });
+
+    createCustomSelect("csBanner", [
+      { value: "", label: "(auto-pick)" },
+      { value: "hakai", label: "hakai — All-Star" },
+      { value: "sdbh", label: "sdbh — SDBH" },
+      { value: "dbs_saga", label: "dbs_saga — DBS Saga" },
+      { value: "lr_surge", label: "lr_surge — LR Surge" },
+      { value: "collab", label: "collab — Collab" },
+      { value: "buddy_summon", label: "buddy_summon — Buddy" }
+    ], "banner", "(auto-pick)");
+
+    createCustomSelect("csArt", [
+      { value: "", label: "(auto / emblem fallback)" },
+      { value: "in folder", label: "in folder (png/jpg)" },
+      { value: "attached", label: "attached" },
+      { value: "none", label: "none (emblem only)" }
+    ], "art", "(auto / emblem fallback)");
+
+    createCustomSelect("csTsRole", [
+      { value: "", label: "(same / auto)" },
+      { value: "Offense", label: "Offense" },
+      { value: "Defense", label: "Defense" },
+      { value: "Support", label: "Support" }
+    ], "tsRole", "(same / auto)");
+
+    createCustomSelect("csAltArt", [
+      { value: "in folder", label: "in folder (png/jpg)" },
+      { value: "attached", label: "attached" },
+      { value: "", label: "(unspecified)" }
+    ], "altArt", "in folder (png/jpg)");
+
+    function setMode(mode) {
+      state.mode = mode;
+      $("modeNew").classList.toggle("active", mode === "new");
+      $("modeAlt").classList.toggle("active", mode === "alt");
+      $("panelNew").classList.toggle("hidden", mode !== "new");
+      $("panelAlt").classList.toggle("hidden", mode !== "alt");
+      updatePreview();
+    }
+    $("modeNew").addEventListener("click", () => setMode("new"));
+    $("modeAlt").addEventListener("click", () => setMode("alt"));
+
+    function syncTagChips() {
+      [...$("pTags").querySelectorAll(".pill")].forEach(p => {
+        p.classList.toggle("tag-active", state.tags.has(p.dataset.tag));
+      });
+    }
+
+    function syncMechPanels() {
+      [...$("pMech").querySelectorAll(".pill")].forEach(p => {
+        p.classList.toggle("mech-active", state.mechs.has(p.dataset.mech));
+      });
+      $("boxTransform").classList.toggle("open", state.mechs.has("Transform"));
+      $("boxTransformed").classList.toggle("open", state.mechs.has("Transformed Form"));
+      $("boxRevive").classList.toggle("open", state.mechs.has("Revive"));
+      $("boxTagSwitch").classList.toggle("open", state.mechs.has("Tag Switch"));
+      $("boxBuddy").classList.toggle("open", state.mechs.has("Buddy"));
+      $("boxAltArt").classList.toggle("open", state.mechs.has("Alt Art"));
+    }
+
+    function bindSinglePills(containerId, key) {
+      const el = $(containerId);
+      el.addEventListener("click", e => {
+        const pill = e.target.closest(".pill");
+        if (!pill) return;
+        const val = pill.dataset.val;
+        state[key] = state[key] === val ? "" : val;
+        [...el.querySelectorAll(".pill")].forEach(p => p.classList.toggle("active", p.dataset.val === state[key]));
+        updatePreview();
+      });
+    }
+
+    $("pMech").addEventListener("click", e => {
+      const pill = e.target.closest(".pill");
+      if (!pill) return;
+      const m = pill.dataset.mech;
+      if (state.mechs.has(m)) state.mechs.delete(m);
+      else {
+        state.mechs.add(m);
+        if (m === "Transform" || m === "Transformed Form") state.tags.add("Transform");
+        if (m === "Buddy") state.tags.add("Buddy");
+        if (m === "Alt Art") state.tags.add("Alt Art");
+        if (m === "Tag Switch") state.tags.add("Duo");
+      }
+      syncMechPanels();
+      syncTagChips();
+      updatePreview();
+    });
+
+    $("pTags").addEventListener("click", e => {
+      const pill = e.target.closest(".pill");
+      if (!pill) return;
+      const tag = pill.dataset.tag;
+      if (state.tags.has(tag)) state.tags.delete(tag);
+      else state.tags.add(tag);
+      syncTagChips();
+      updatePreview();
+    });
+
+    bindSinglePills("pRarity", "rarity");
+    bindSinglePills("pRole", "role");
+    bindSinglePills("pSeries", "series");
+    bindSinglePills("pTier", "tier");
+
+    [
+      "fName", "fTags", "fMoves", "fNotes",
+      "tfTarget", "tfTrigger", "tfFrom",
+      "rvTarget", "rvHp", "tsPartner",
+      "bdName", "bdEffect", "aaTarget",
+      "altExisting", "altNotes"
+    ].forEach(id => {
+      $(id).addEventListener("input", updatePreview);
+      $(id).addEventListener("change", updatePreview);
+    });
+
+    function buildEntry() {
+      if (state.mode === "alt") {
+        const target = $("altExisting").value.trim();
+        const notes = $("altNotes").value.trim();
+        if (!target && !notes) return "";
+        const parts = ["ALT ART", `Existing: ${target}`];
+        if (state.altArt) parts.push(`Art: ${state.altArt}`);
+        const line = parts.join(" | ");
+        return notes ? `${line}\nNotes: ${notes}` : line;
+      }
+
+      const name = $("fName").value.trim();
+      const extraTags = $("fTags").value.split(",").map(s => s.trim()).filter(Boolean);
+      const allTags = [...new Set([...state.tags, ...extraTags])].join(", ");
+      const mechList = [...state.mechs].join(", ");
+      const fields = [
+        name,
+        state.rarity,
+        state.role,
+        state.series,
+        allTags,
+        state.banner,
+        mechList,
+        $("fMoves").value.trim(),
+        state.tier,
+        state.art
+      ];
+      const line = fields.join(" | ").replace(/(\s*\|\s*)+$/g, "");
+      const extras = [];
+
+      if (state.mechs.has("Transform")) {
+        const parts = [];
+        if ($("tfTarget").value.trim()) parts.push(`-> ${$("tfTarget").value.trim()}`);
+        if ($("tfTrigger").value.trim()) parts.push(`Trigger: ${$("tfTrigger").value.trim()}`);
+        if (parts.length) extras.push(`Transform: ${parts.join(" | ")}`);
+      }
+      if (state.mechs.has("Transformed Form") && $("tfFrom").value.trim()) {
+        extras.push(`Transformed Form Of: ${$("tfFrom").value.trim()}`);
+      }
+      if (state.mechs.has("Revive")) {
+        const parts = [];
+        if ($("rvTarget").value.trim()) parts.push(`-> ${$("rvTarget").value.trim()}`);
+        if ($("rvHp").value) parts.push(`HP ${$("rvHp").value}%`);
+        if (parts.length) extras.push(`Revive: ${parts.join(" | ")}`);
+      }
+      if (state.mechs.has("Tag Switch")) {
+        const parts = [];
+        if ($("tsPartner").value.trim()) parts.push(`Side B: ${$("tsPartner").value.trim()}`);
+        if (state.tsRole) parts.push(`Role: ${state.tsRole}`);
+        if (parts.length) extras.push(`Tag Switch: ${parts.join(" | ")}`);
+      }
+      if (state.mechs.has("Buddy")) {
+        const parts = [];
+        if ($("bdName").value.trim()) parts.push($("bdName").value.trim());
+        if ($("bdEffect").value.trim()) parts.push($("bdEffect").value.trim());
+        if (parts.length) extras.push(`Buddy: ${parts.join(" — ")}`);
+      }
+      if (state.mechs.has("Alt Art") && $("aaTarget").value.trim()) {
+        extras.push(`Alt Art Of: ${$("aaTarget").value.trim()}`);
+      }
+
+      const notes = $("fNotes").value.trim();
+      if (notes) extras.push(`Notes: ${notes}`);
+      if (!name && !extras.length) return "";
+      return [line, ...extras].join("\n");
+    }
+
+    function updatePreview() {
+      const out = buildEntry();
+      $("preview").textContent = out || (state.mode === "alt" ? "(type an existing character name above…)" : "(type a character name above…)");
+    }
+
+    function resetForm() {
+      [
+        "fName", "fTags", "fMoves", "fNotes",
+        "tfTarget", "tfTrigger", "tfFrom",
+        "rvTarget", "rvHp", "tsPartner",
+        "bdName", "bdEffect", "aaTarget",
+        "altExisting", "altNotes"
+      ].forEach(id => $(id).value = "");
+      state.rarity = state.role = state.series = state.tier = state.banner = state.art = state.tsRole = "";
+      state.altArt = "in folder";
+      state.mechs.clear();
+      state.tags.clear();
+      document.querySelectorAll(".pill.active").forEach(p => p.classList.remove("active"));
+      dropdownRegistry.forEach(fn => fn());
+      syncMechPanels();
+      syncTagChips();
+      updatePreview();
+      (state.mode === "alt" ? $("altExisting") : $("fName")).focus();
+    }
+
+    function saveBatch() {
+      try { localStorage.setItem(BATCH_KEY, JSON.stringify(state.batch)); } catch {}
+    }
+
+    function renderBatch() {
+      $("batchCount").textContent = state.batch.length;
+      const list = $("batchList");
+      if (!state.batch.length) {
+        list.innerHTML = `<div class="sub">No queued entries yet. Use "+ Add to Batch" to send several at once.</div>`;
+        return;
+      }
+      list.innerHTML = "";
+      state.batch.forEach((entry, idx) => {
+        const div = document.createElement("div");
+        div.className = "batch-item";
+        const span = document.createElement("span");
+        span.textContent = entry;
+        const btn = document.createElement("button");
+        btn.className = "batch-rm";
+        btn.textContent = "✕";
+        btn.title = "Remove";
+        btn.onclick = () => {
+          state.batch.splice(idx, 1);
+          saveBatch();
+          renderBatch();
+        };
+        div.appendChild(span);
+        div.appendChild(btn);
+        list.appendChild(div);
+      });
+    }
+
+    async function copyText(txt, okMsg) {
+      if (!txt) { showToast("Nothing to copy yet"); return; }
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      showToast(okMsg);
+    }
+
+    $("btnCopyOne").addEventListener("click", () => copyText(buildEntry(), "Copied!"));
+    $("btnAdd").addEventListener("click", () => {
+      const entry = buildEntry();
+      if (!entry) { showToast("Enter a name first"); return; }
+      state.batch.push(entry);
+      saveBatch();
+      renderBatch();
+      resetForm();
+      showToast("Added to batch!");
+    });
+    $("btnResetForm").addEventListener("click", resetForm);
+    $("btnCopyAll").addEventListener("click", () => {
+      if (!state.batch.length) { showToast("Batch is empty"); return; }
+      copyText(state.batch.join("\n\n"), `Copied ${state.batch.length} item(s)!`);
+    });
+    $("btnClearBatch").addEventListener("click", () => {
+      state.batch = [];
+      saveBatch();
+      renderBatch();
+      showToast("Batch cleared");
+    });
+
+    syncMechPanels();
+    renderBatch();
+    updatePreview();
+  </script>
+</body>
+</html>

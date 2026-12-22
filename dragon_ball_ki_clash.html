@@ -2040,6 +2040,20 @@
   button[data-card-id] { font-size: 10px !important; }
   .summon-flip-inner { min-height: 132px !important; }
 }
+
+    /* Lite FX / Battery Saver Mode — keeps phones cool & smooth */
+    body.lite-fx *, body.lite-fx *::before, body.lite-fx *::after {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      filter: none !important;
+      animation-play-state: paused !important;
+    }
+    body.lite-fx #auraCanvas, body.lite-fx #xmasSnowCanvas {
+      display: none !important;
+    }
+    body.lite-fx .arcade-panel, body.lite-fx [class*="backdrop-blur"] {
+      background-color: rgba(14, 10, 26, 0.94) !important;
+    }
 </style>
 </head>
 <body class="text-slate-100">
@@ -2077,6 +2091,9 @@
             <span class="w-2.5 h-2.5 lg:w-3 lg:h-3 rounded-full bg-gradient-to-br from-amber-200 to-orange-500 inline-block"></span>
             <span id="stoneCount">1,000</span>
           </div>
+          <a href="./dragon_ball_ki_clash_wiki.html" class="p-1.5 lg:p-2 bg-[var(--ui-surface)] border border-[var(--ui-border)] hover:border-sky-300 transition text-slate-300 hover:text-sky-200 inline-flex items-center justify-center" title="Open Wiki">
+            <i data-lucide="book-open" class="w-3.5 h-3.5 lg:w-4 lg:h-4"></i>
+          </a>
           <button id="muteBtn" class="p-1.5 lg:p-2 bg-[var(--ui-surface)] border border-[var(--ui-border)] hover:border-purple-300 transition text-slate-300" title="Toggle Sound">
             <i data-lucide="volume-2" class="w-3.5 h-3.5 lg:w-4 lg:h-4"></i>
           </button>
@@ -2471,7 +2488,7 @@
 
         <div id="teamPresetsBar" class="flex flex-wrap items-center justify-between gap-2 bg-black/40 border border-slate-700/80 rounded-lg px-3 py-2">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Saved in your <span class="text-amber-300">10-Slot Team Switcher</span> above</span>
-          <button id="importWikiSquadBtn" type="button" class="px-2.5 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/60 text-cyan-200 text-[11px] font-black uppercase">↙ Import from Wiki</button>
+          <div class="flex items-center gap-1.5 flex-wrap"><button id="exportBundleBtn" type="button" class="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 text-[11px] font-black uppercase cursor-pointer">Export All 10</button><button id="importWikiSquadBtn" type="button" class="px-2.5 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/60 text-cyan-200 text-[11px] font-black uppercase">↙ Import from Wiki</button></div>
         </div>
         <div id="teamSlotsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
         <div id="teamSynergyBar" class="mt-4 flex flex-wrap gap-2"></div>
@@ -2776,8 +2793,8 @@
           <div><strong class="text-amber-300">∞ Stacking:</strong> Permanent ATK% / DEF% boosts lasting all fight.</div>
           <div><strong class="text-rose-300">Additional Attack:</strong> Bonus follow-up hit at 0.55× power (stacks with Collab synergy).</div>
           <div><strong class="text-yellow-300">Critical Hit:</strong> 1.5× damage and ignores target DEF.</div>
-          <div><strong class="text-sky-300">Dodge:</strong> Chance to completely avoid incoming attacks.</div>
-          <div><strong class="text-slate-200">Counter:</strong> Chance to strike back after taking a hit.</div>
+          <div><strong class="text-sky-300">Dodge:</strong> Chance to avoid incoming attacks (stacks multiplicatively across active team — diminishing returns).</div>
+          <div><strong class="text-slate-200">Counter:</strong> Reflects % of damage taken back at the attacker (stacks across active team).</div>
           <div><strong class="text-pink-300">Lifesteal / Regen:</strong> Heals Team HP on hit or passively each turn.</div>
           <div><strong class="text-teal-300">Guard Shield:</strong> Absorbs the next incoming hit once.</div>
           <div><strong class="text-indigo-300">Ki Steal:</strong> Pulls 1 Ki from the enemy with the most Ki (some also add +1 Reserve Ki).</div>
@@ -2787,7 +2804,7 @@
           <div><strong class="text-pink-200">Mirror Copy:</strong> Copies the highest-ATK teammate's current effective ATK when attacking (e.g., Kirby).</div>
           <div><strong class="text-cyan-200">Momentum Chain:</strong> Gains <strong class="text-white">+10% ATK &amp; +10% Crit</strong> per consecutive no-damage turn (max 3 stacks, resets on hit).</div>
           <div><strong class="text-teal-200">Nullify Dodge:</strong> Works on both skills and passives (e.g., Granolah) to bypass enemy Dodge completely.</div>
-          <div><strong class="text-amber-200">Team Loadouts &amp; MVP:</strong> Save up to 5 named presets (cloud-synced) in Team Builder, and view per-unit damage/crits/heals/dodges after every battle.</div>
+          <div><strong class="text-amber-200">Team Loadouts &amp; MVP:</strong> Save up to 10 named presets (cloud-synced) in Team Builder, and view per-unit damage/crits/heals/dodges after every battle.</div>
         </div>
       </div>
 
@@ -2847,7 +2864,18 @@
       <!-- Temporary Dev / God Mode Panel -->
       <div class="arcade-panel p-3.5 lg:p-4 border border-[var(--ui-border)]">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
+                          <details id="matchHistoryDetails" class="mb-3 bg-black/40 border border-[var(--ui-border)] rounded-lg px-3 py-2">
+          <summary class="text-xs font-black uppercase text-amber-300 cursor-pointer select-none">Match History (Last 10 Battles)</summary>
+          <div id="matchHistoryList" class="mt-2 space-y-1.5 text-[11px] text-slate-200 max-h-60 overflow-y-auto"></div>
+        </details>
+<div class="mb-3 flex flex-wrap items-center justify-between gap-2 bg-black/40 border border-[var(--ui-border)] rounded-lg px-3 py-2.5">
+          <div>
+            <div class="text-xs font-black uppercase text-emerald-300">Battery Saver / Lite FX</div>
+            <div class="text-[11px] text-slate-300">Turns off blur, PNG drop-shadows, ambient particles &amp; idle animations to keep phones cool.</div>
+          </div>
+          <button id="liteFxToggleBtn" type="button" class="px-3 py-1.5 rounded border text-[11px] font-black uppercase cursor-pointer transition bg-black/50 border-[var(--ui-border)] text-slate-200 hover:border-emerald-300">Off</button>
+        </div>
+<div class="flex items-center gap-2">
             <span class="text-[11px] font-black uppercase tracking-wider text-slate-400">Developer Tools</span>
             <span id="godModeStatusBadge" class="hidden px-2 py-0.5 bg-amber-500/20 border border-amber-400/60 text-amber-300 text-[10px] font-black uppercase">God Mode Active</span>
           </div>
@@ -3033,7 +3061,7 @@
     ?
   </button>
 
-  <script src="./data.js?v=20261222a"></script>
+  <script src="./data.js?v=20261222d"></script>
   <script>
     (function hydrateKiClashAssets() {
       const assets = window.KI_CLASH_ASSETS;
@@ -3082,6 +3110,31 @@
       }
     }
     function importWikiSquadPayload(payload, sourceLabel = "Wiki") {
+      if (payload && payload.type === "bundle" && Array.isArray(payload.presets)) {
+        const validIds = new Set(ROSTER.map(c => c.id));
+        const owned = new Set(state.save.owned || []);
+        const imported = [];
+        payload.presets.slice(0, MAX_TEAMS).forEach((pr, idx) => {
+          if (!pr || !Array.isArray(pr.members || pr.team)) return;
+          const rawM = pr.members || pr.team || [];
+          const members = rawM.filter(id => validIds.has(id) && owned.has(id)).slice(0, 3);
+          const benchRaw = (typeof pr.bench === "string" && validIds.has(pr.bench) && owned.has(pr.bench) && !members.includes(pr.bench)) ? pr.bench : null;
+          if (members.length) {
+            imported.push({ name: String(pr.name || `Team ${idx + 1}`).trim().slice(0, 22), members, bench: benchRaw });
+          }
+        });
+        if (!imported.length) {
+          if (typeof showToast === "function") showToast("No owned fighters found in this bundle.", "warn");
+          return false;
+        }
+        state.save.teams = imported;
+        state.save.activeTeamIndex = 0;
+        syncActiveTeamRef();
+        persistSave();
+        if (typeof renderTeamView === "function") renderTeamView();
+        if (typeof showToast === "function") showToast(`Imported ${imported.length} squad preset(s) from ${sourceLabel}!`, "good");
+        return true;
+      }
       if (!payload || !Array.isArray(payload.team) || !payload.team.length) {
         if (typeof showToast === "function") showToast("Invalid squad code.", "warn");
         return false;
@@ -3186,13 +3239,20 @@
     const STATUE_OF_GOD_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.STATUE_OF_GOD_DATA_URI) || "";
     const CHAINED_XENO_GOKU_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.CHAINED_XENO_GOKU_DATA_URI) || "";
     const UI_GOKU_UE_VEGETA_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.UI_GOKU_UE_VEGETA_DATA_URI) || "";
+    const UI_GOKU_UE_VEGETA_ALT_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.UI_GOKU_UE_VEGETA_ALT_DATA_URI) || "";
+    const EVIL_KEFLA_ROSE_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.EVIL_KEFLA_ROSE_DATA_URI) || "";
+    const SSJ4_KEFLA_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.SSJ4_KEFLA_DATA_URI) || "";
+    const EVIL_SSJ5_KEFLA_EEVEE_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.EVIL_SSJ5_KEFLA_EEVEE_DATA_URI) || "";
+    const SSG_GOTEN_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.SSG_GOTEN_DATA_URI) || "";
+    const GOD_GOLDEN_FRIEZA_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.GOD_GOLDEN_FRIEZA_DATA_URI) || "";
+    const GOD_TIENSHINHAN_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.GOD_TIENSHINHAN_DATA_URI) || "";
+    const KAIBA_BLUE_EYES_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.KAIBA_BLUE_EYES_DATA_URI) || "";
     const SHALLOT_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.SHALLOT_DATA_URI) || "";
     const SHALLOT_SSG_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.SHALLOT_SSG_DATA_URI) || "";
     const SUPER_VEGITO_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.SUPER_VEGITO_DATA_URI) || "";
     const VEGITO_BLUE_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.VEGITO_BLUE_DATA_URI) || "";
     const UNCHAINED_XENO_GOKU_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.UNCHAINED_XENO_GOKU_DATA_URI) || "";
     const GOGETA_SSB_WP_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.GOGETA_SSB_WP_DATA_URI) || "";
-    const LELOUCH_WP_DATA_URI = (ASSETS.cutouts && ASSETS.cutouts.LELOUCH_WP_DATA_URI) || "";
 
     // Ambient floating Hakai embers canvas
     (function initAuraCanvas() {
@@ -3317,8 +3377,14 @@
       let rafId = 0;
       const FRAME_MS = 1000 / 30; // Smooth 30fps cap for ambient background
 
+      function isAuraPaused() {
+        if (document.hidden || document.body.classList.contains("lite-fx")) return true;
+        const dm = document.getElementById("detailModal");
+        const lb = document.getElementById("gameArtLightbox");
+        return !!(dm && !dm.classList.contains("hidden")) || !!(lb && !lb.classList.contains("hidden"));
+      }
       function tick(ts) {
-        if (document.hidden) { rafId = 0; return; }
+        if (isAuraPaused()) { rafId = 0; return; }
         if (lastTs && ts - lastTs < FRAME_MS) {
           rafId = requestAnimationFrame(tick);
           return;
@@ -3388,7 +3454,7 @@
     })();
 
     // =========================================================================
-    // 1. ROSTER DATA (101 Fighters — DBS, DBZ, Super Hero, SDBH, GT & Collab)
+    // 1. ROSTER DATA (129 Fighters — DBS, DBZ, Super Hero, SDBH, GT & Collab)
     // =========================================================================
     const ROSTER = [
       { id: "angel_goku", name: "Goku (Angel)", short: "Angel Goku", series: "DBS", rarity: "LR", role: "Support", tags: ["Universe 7", "Universe Survival Saga", "God Ki", "Saiyan", "Alt Art"], hp: 1670, atk: 335, def: 145, palette: ["#facc15", "#1e1b4b", "#fef9c3"], emblem: "AGK", skills: [{ name: "Halo Jab", req: 1, spend: 0, type: "damage", mult: 1.25, stackDef: 6, desc: "1.25x ATK quick strike & +6% DEF (∞)." }, { name: "Spirit Beacon", req: 2, spend: 0, type: "gainKi", amount: 2, bonusDmg: 1.15, desc: "Gain +2 Reserve Ki & deal 1.15x ATK." }, { name: "Instant Transmission Surge", req: 4, spend: 2, type: "heal", pct: 32, bonusDmg: 2.45, ignoreDef: true, cleanse: true, desc: "Heal 32% HP, cleanse debuffs & deal 2.45x ATK (ignores DEF). Spends 2 Ki." }], passive: { name: "Otherworld Serenity", desc: "+1 Start Ki, Heals 6% Team HP/turn & 22% Dodge.", startKiBonus: 1, healPerTurnPct: 6, dodgePct: 22 } },
@@ -3777,7 +3843,7 @@
       },
       {
         id: "ui_goku_ue_vegeta", name: "UI Goku & UE Vegeta (UI)", short: "UI & UE (UI)", tagLabel: "UI Goku", series: "DBS", rarity: "LR", role: "Offense",
-        tags: ["Universe 7", "Granolah Saga", "God Ki", "Saiyan", "Duo"], hp: 1800, atk: 426, def: 150,
+        tags: ["Universe 7", "Granolah Saga", "God Ki", "Saiyan", "Duo", "Alt Art"], hp: 1800, atk: 426, def: 150,
         palette: ["#e2e8f0", "#0c4a6e", "#f8fafc"], emblem: "U&E",
         skills: [
           { name: "Silver Impulse", req: 1, spend: 0, type: "damage", mult: 1.24, desc: "1.24x ATK autonomous strike." },
@@ -3787,7 +3853,7 @@
         tagSwitch: {
           name: "UI Goku & UE Vegeta (UE)", short: "UI & UE (UE)", tagLabel: "UE Vegeta", emblem: "U&E",
           palette: ["#c084fc", "#3b0764", "#f5d0fe"],
-          tags: ["Universe 7", "Granolah Saga", "God Ki", "Saiyan", "Duo"],
+          tags: ["Universe 7", "Granolah Saga", "God Ki", "Saiyan", "Duo", "Alt Art"],
           passive: { name: "Destroyer's Pride", desc: "26% Counter, 26% Add. Atk & +5% ATK/turn (∞).", counterPct: 26, addAtkPct: 26, atkPerTurnPct: 5 },
           skills: [
             { name: "Hakai Strike", req: 1, spend: 0, type: "damage", mult: 1.05, stackAtk: 6, desc: "1.05x ATK & +6% ATK (∞)." },
@@ -3805,8 +3871,8 @@
         palette: ["#38bdf8", "#0c4a6e", "#f0f9ff"], emblem: "GRP",
         skills: [
           { name: "Finger Halt", req: 1, spend: 0, type: "damage", mult: 1.15, desc: "1.15x ATK effortless halt." },
-          { name: "Omni-Blessing", req: 2, spend: 0, type: "buffDef", pct: 58, turns: 2, cleanse: true, healPct: 16, desc: "Team +58% DEF (2 turns), cleanse debuffs & heal 16% Team HP." },
-          { name: "Decree of the Angels", req: 4, spend: 2, type: "heal", pct: 48, cleanse: true, desc: "Heal 48% Max Team HP & cleanse debuffs. Spends 2 Ki." }
+          { name: "Omni-Blessing", req: 2, spend: 0, type: "buffDef", pct: 70, turns: 2, cleanse: true, healPct: 18, desc: "Team +70% DEF (2 turns), cleanse debuffs & Heal 18% Team HP." },
+          { name: "Decree of the Angels", req: 4, spend: 2, type: "heal", pct: 66, cleanse: true, desc: "Heal 66% Max Team HP & cleanse debuffs. Spends 2 Ki." }
         ],
         transform: {
           trigger: "hp50",
@@ -3814,14 +3880,14 @@
           short: "Final GP",
           emblem: "GPF",
           palette: ["#fde047", "#1e1b4b", "#f8fafc"],
-          atkMult: 1.32,
-          defMult: 1.32,
+          atkMult: 1.44,
+          defMult: 1.38,
           healPct: 32,
-          passive: { name: "Angel Supreme", desc: "30% Dodge, +25% Crit & +1 Starting Reserve Ki.", dodgePct: 30, critPct: 25, startKiBonus: 1 },
+          passive: { name: "Angel Supreme", desc: "34% Dodge, +30% Crit, +1 Start Ki, +4% ATK/turn (∞) & +5% DEF/turn (∞).", dodgePct: 34, critPct: 30, startKiBonus: 1, atkPerTurnPct: 4, defPerTurnPct: 5 },
           skills: [
-            { name: "Omni-Judgment", req: 1, spend: 0, type: "damage", mult: 1.35, desc: "1.35x ATK divine strike." },
-            { name: "Absolute Decree", req: 2, spend: 0, type: "buffAtk", pct: 45, turns: 2, cleanse: true, bonusDmg: 0.95, desc: "Team +45% ATK (2 turns), cleanse debuffs & 0.95x ATK." },
-            { name: "Divine Erasure", req: 4, spend: 2, type: "damage", mult: 3.85, ignoreDef: true, healPct: 30, desc: "3.85x ATK ignore-DEF & heal 30% HP! Spends 2 Ki." }
+            { name: "Omni-Judgment", req: 1, spend: 0, type: "damage", mult: 1.55, desc: "1.55x ATK divine strike." },
+            { name: "Absolute Decree", req: 2, spend: 0, type: "buffAtk", pct: 64, turns: 2, cleanse: true, bonusDmg: 1.10, desc: "Team +64% ATK (2 turns), cleanse debuffs & 1.1x ATK." },
+            { name: "Divine Erasure", req: 4, spend: 2, type: "damage", mult: 4.25, ignoreDef: true, healPct: 30, desc: "4.25x ATK (ignores DEF) & Heal 30% HP. Spends 2 Ki." }
           ]
         }
       },
@@ -4085,8 +4151,8 @@
               trigger: "turn4_ki2", kiCost: 2, artId: "kefla_ssj3_tf",
               name: "Kefla (SSJ3)", short: "SSJ3 Kefla", emblem: "KF3",
               palette: ["#fde047", "#064e3b", "#ef4444"],
-              atkMult: 1.20, defMult: 1.12, healPct: 20,
-              passive: { name: "Apex Fusion Overload", desc: "30% Dodge, +30% Crit, 25% Add. Atk & +9% ATK/turn (∞).", dodgePct: 30, critPct: 30, addAtkPct: 25, atkPerTurnPct: 9 },
+              atkMult: 1.20, defMult: 1.28, healPct: 20,
+              passive: { name: "Apex Fusion Overload", desc: "32% Dodge, +30% Crit, 25% Add. Atk, +9% ATK/turn (∞) & +5% DEF/turn (∞).", dodgePct: 32, critPct: 30, addAtkPct: 25, atkPerTurnPct: 9, defPerTurnPct: 5 },
               skills: [
                 { name: "Hyper Cannon", req: 1, spend: 0, type: "damage", mult: 1.3, desc: "1.3x ATK overdrive beam." },
                 { name: "Omega Surge", req: 2, spend: 0, type: "gainKi", amount: 1, bonusDmg: 1.25, desc: "+1 Reserve Ki & 1.25x ATK." },
@@ -4136,7 +4202,7 @@
         skills: [
           { name: "Godly Tap", req: 1, spend: 0, type: "damage", mult: 0.9, desc: "0.9x ATK gentle strike." },
           { name: "Time Ring Insight", req: 2, spend: 0, type: "gainKi", amount: 2, desc: "Grant +2 Reserve Ki for your team." },
-          { name: "Tea of Tranquility", req: 3, spend: 2, type: "heal", pct: 28, cleanse: true, desc: "Heal 28% HP & cleanse debuffs all debuffs. Spends 2 Ki." }
+          { name: "Tea of Tranquility", req: 3, spend: 2, type: "heal", pct: 28, cleanse: true, desc: "Heal 28% HP & cleanse debuffs. Spends 2 Ki." }
         ]
       },
       {
@@ -4722,6 +4788,96 @@
         passive: { name: "Apex Camouflage", desc: "+25% Crit & +9% ATK/turn (\u221e).", critPct: 25, atkPerTurnPct: 9 },
         buddy: { name: "Indominus", label: "Savage Ambush", chancePct: 32, dmgMult: 0.35, ignoreDef: true, desc: "32% chance/turn: 0.35x ATK chip hit, ignores DEF." }
       },
+      {
+        id: "evil_kefla_rose", name: "Evil Kefla (Rosé)", short: "Evil Kefla", series: "SDBH", rarity: "SSR", role: "Offense",
+        tags: ["SDBH", "Potara", "Fusion", "Saiyan", "God Ki"], hp: 1560, atk: 374, def: 136,
+        palette: ["#f43f5e", "#1f0716", "#fbcfe8"], emblem: "EKR",
+        skills: [
+          { name: "Rosé Fang", req: 1, spend: 0, type: "damage", mult: 1.2, desc: "1.2x ATK crimson slash." },
+          { name: "Crimson Spiral", req: 2, spend: 0, type: "damage", mult: 1.55, critBonus: 20, desc: "1.55x ATK & +20% Crit." },
+          { name: "Malice Blaster", req: 4, spend: 2, type: "damage", mult: 3.35, ignoreDef: true, addHit: true, critBonus: 25, desc: "3.35x ATK (ignores DEF), +25% Crit + Add. Atk. Spends 2 Ki." }
+        ],
+        passive: { name: "Corrupted Rosé", desc: "+30% Crit & 34% Add. Atk.", critPct: 30, addAtkPct: 34 }
+      },
+      {
+        id: "ssj4_kefla", name: "SSJ4 Kefla", short: "SSJ4 Kefla", series: "Collab", rarity: "LR", role: "Support",
+        tags: ["Collab", "Fusion", "Saiyan", "Primal", "Transform"], hp: 2180, atk: 434, def: 224,
+        palette: ["#f43f5e", "#3b0764", "#fde047"], emblem: "K4",
+        skills: [
+          { name: "Primal Guard", req: 1, spend: 0, type: "damage", mult: 1.15, stackDef: 12, desc: "1.15x ATK & +12% DEF (∞)." },
+          { name: "Wild Pulse", req: 2, spend: 0, type: "buffDef", pct: 38, turns: 2, healPct: 22, bonusDmg: 0.85, desc: "Team +38% DEF (2 turns), Heal 22% & 0.85x ATK." },
+          { name: "Great Ape Aegis", req: 4, spend: 2, type: "shield", pct: 75, healPct: 26, cleanse: true, desc: "75% DR on next hit, Heal 26% & cleanse debuffs. Spends 2 Ki." }
+        ],
+        passive: { name: "Primal Bulwark", desc: "40% DR, Heals 8% Team HP/turn, +10% DEF/turn (∞) & +1 Start Ki.", drPct: 40, healPerTurnPct: 8, defPerTurnPct: 10, startKiBonus: 1 },
+        transform: {
+          artId: "evil_ssj5_kefla_eevee",
+          name: "Evil SSJ5 Kefla & Eevee",
+          short: "SSJ5 Kefla",
+          emblem: "K5E",
+          trigger: "ally_enemyHp",
+          reqAlly: "evil_kefla_rose",
+          reqAllyLabel: "Evil Kefla (Rosé)",
+          enemyHpPct: 80,
+          kiCost: 0,
+          atkMult: 1.28,
+          defMult: 1.32,
+          healPct: 30,
+          palette: ["#e879f9", "#0f172a", "#fef08a"],
+          tags: ["Collab", "Fusion", "Saiyan", "Primal", "Transform", "Buddy"],
+          passive: { name: "Eevee's Benediction", desc: "40% DR, Heals 10% Team HP/turn, +2 Start Ki & 30% Dodge.", drPct: 40, healPerTurnPct: 10, startKiBonus: 2, dodgePct: 30 },
+          skills: [
+            { name: "Ribbon Gale", req: 1, spend: 0, type: "gainKi", amount: 2, cleanse: true, desc: "+2 Reserve Ki & cleanse debuffs." },
+            { name: "Starlit Blessing", req: 2, spend: 0, type: "buffAtk", pct: 50, turns: 2, healPct: 25, desc: "Team +50% ATK (2 turns) & Heal 25%." },
+            { name: "Eclipse Sanctuary", req: 4, spend: 2, type: "heal", pct: 40, bonusDmg: 2.8, ignoreDef: true, cleanse: true, desc: "Heal 40%, cleanse debuffs & 2.8x ATK (ignores DEF). Spends 2 Ki." }
+          ],
+          buddy: { name: "Eevee", label: "Wish Support", chancePct: 55, healPct: 18, kiGain: 2, cleanse: true, defBuffPct: 30, defBuffTurns: 2, desc: "55% chance/turn: Heal 18%, +2 Ki, cleanse debuffs & Team +30% DEF (2 turns)." }
+        }
+      },
+      {
+        id: "ssg_goten", name: "SSG Goten", short: "SSG Goten", series: "SDBH", rarity: "SSR", role: "Defense",
+        tags: ["SDBH", "Saiyan", "Hybrid Saiyan", "God Ki"], hp: 1560, atk: 268, def: 156,
+        palette: ["#ef4444", "#450a0a", "#fde047"], emblem: "SGG",
+        skills: [
+          { name: "Crimson Palm", req: 1, spend: 0, type: "damage", mult: 1.1, stackDef: 6, desc: "1.1x ATK & +6% DEF (∞)." },
+          { name: "Godly Cover", req: 2, spend: 0, type: "shield", pct: 65, bonusDmg: 0.85, desc: "65% DR on next hit & 0.85x ATK." },
+          { name: "Solar Kamehameha", req: 4, spend: 2, type: "damage", mult: 2.35, desc: "2.35x ATK crimson wave. Spends 2 Ki." }
+        ],
+        passive: { name: "Radiant Youth", desc: "+6% DEF/turn (∞) & 22% Counter.", defPerTurnPct: 6, counterPct: 22 }
+      },
+      {
+        id: "god_golden_frieza", name: "Golden Frieza (GoD)", short: "GoD Frieza", series: "DBS", rarity: "SSR", role: "Defense",
+        tags: ["Universe 7", "God Ki", "Destroyer"], hp: 1740, atk: 326, def: 184,
+        palette: ["#facc15", "#3b0764", "#c084fc"], emblem: "GDF",
+        skills: [
+          { name: "Hakai Ray", req: 1, spend: 0, type: "damage", mult: 1.15, debuffDef: { pct: 20, turns: 2 }, desc: "1.15x ATK & -20% enemy DEF (2 turns)." },
+          { name: "Emperor's Decree", req: 2, spend: 0, type: "debuffDef", pct: 35, turns: 2, bonusDmg: 0.85, desc: "Enemy -35% DEF (2 turns) & 0.85x ATK." },
+          { name: "Destroyer Death Beam", req: 4, spend: 2, type: "shield", pct: 65, bonusDmg: 2.45, ignoreDef: true, cleanse: true, desc: "65% DR, cleanse debuffs & 2.45x ATK (ignores DEF). Spends 2 Ki." }
+        ],
+        passive: { name: "Gilded Destruction", desc: "34% DR, +8% DEF/turn (∞) & Heals 6% Team HP/turn.", drPct: 34, defPerTurnPct: 8, healPerTurnPct: 6 }
+      },
+      {
+        id: "god_tienshinhan", name: "Tienshinhan (GoD)", short: "GoD Tien", series: "SDBH", rarity: "SSR", role: "Support",
+        tags: ["SDBH", "Z-Fighters", "God Ki", "Destroyer"], hp: 1680, atk: 340, def: 166,
+        palette: ["#a855f7", "#1e1b4b", "#facc15"], emblem: "GDT",
+        skills: [
+          { name: "Solar Flare Strike", req: 1, spend: 0, type: "gainKi", amount: 2, bonusDmg: 1.2, nullifyDodge: true, desc: "+2 Reserve Ki & 1.2x ATK (nullifies Dodge)." },
+          { name: "Hakai Tri-Beam", req: 2, spend: 0, type: "damage", mult: 1.45, nullifyDodge: true, stun: 1, desc: "1.45x ATK (nullifies Dodge) & STUN 1 turn." },
+          { name: "Neo Destroyer Kikoho", req: 4, spend: 2, type: "damage", mult: 2.8, ignoreDef: true, nullifyDodge: true, stun: 1, desc: "2.8x ATK (ignores DEF & nullifies Dodge) & STUN 1 turn. Spends 2 Ki." }
+        ],
+        passive: { name: "Third Eye of Destruction", desc: "42% Dodge, nullifies Dodge, Heals 6% Team HP/turn & +2 Start Ki.", dodgePct: 42, nullifyDodge: true, healPerTurnPct: 6, startKiBonus: 2 }
+      },
+      {
+        id: "kaiba_blue_eyes", name: "Kaiba & Blue-Eyes White Dragon", short: "Kaiba & BEWD", series: "Collab", rarity: "LR", role: "Offense",
+        tags: ["Collab", "Buddy"], hp: 1790, atk: 398, def: 154,
+        palette: ["#38bdf8", "#0f172a", "#e0f2fe"], emblem: "BEW",
+        skills: [
+          { name: "Neutron Command", req: 1, spend: 0, type: "damage", mult: 1.25, stackAtk: 6, desc: "1.25x ATK & +6% ATK (∞)." },
+          { name: "Burst Stream Call", req: 2, spend: 0, type: "buffAtk", pct: 35, turns: 2, bonusDmg: 1.25, desc: "Team +35% ATK (2 turns) & 1.25x ATK." },
+          { name: "White Lightning", req: 4, spend: 2, type: "damage", mult: 3.45, ignoreDef: true, nullifyDodge: true, desc: "3.45x ATK (ignores DEF & nullifies Dodge). Spends 2 Ki." }
+        ],
+        passive: { name: "Pride of KaibaCorp", desc: "+28% Crit, 26% Add. Atk & +8% ATK/turn (∞).", critPct: 28, addAtkPct: 26, atkPerTurnPct: 8 },
+        buddy: { name: "Blue-Eyes White Dragon", label: "Majesty Roar", chancePct: 45, atkBuffPct: 35, atkBuffTurns: 2, dmgMult: 0.45, ignoreDef: true, desc: "45% chance/turn: Team +35% ATK (2 turns) & 0.45x ATK hit, ignores DEF." }
+      },
       { id: "ssb_gogeta_spinosaur", name: "SSB Gogeta & Mega Spinosaur", short: "Gogeta Spino", emblem: "GGS", series: "Collab", rarity: "LR", role: "Offense",
         palette: ["#38bdf8", "#facc15"],
         tags: ["Collab", "Fusion", "God Ki", "Primal", "Buddy"],
@@ -4867,7 +5023,7 @@
         note: "2.5× LR · 60/550",
         surge: true,
         filter: () => true,
-        featuredText: "All 36 LRs boosted to 10% (incl. Collab, Dino Duos, Eren & Super Shenron) · Higher Stone cost"
+        featuredText: "All 38 LRs boosted to 10% (incl. Collab, Dino Duos, Eren & Super Shenron) · Higher Stone cost"
       },
       {
         id: "collab",
@@ -4892,7 +5048,7 @@
         strictPool: true,
         featuredBuddyPct: 60,
         filter: c => c.rarity !== "R",
-        featuredText: "Boosted rates for Buddy fighters (UE Vegeta & Spino, Eren Titan, SSB Gogeta & Mega Spino, Beast & Indominus, UI & Cerato) · No R Units"
+        featuredText: "Boosted rates for Buddy fighters (UE Vegeta & Spino, Eren Titan, SSB Gogeta & Mega Spino, Beast & Indominus, UI & Cerato, Kaiba & BEWD) · No R Units"
       }
     ];
 
@@ -4999,7 +5155,7 @@
       statue_of_god:     { name: "False Smile",         desc: "Heals 5% Max Team HP/turn, +1 turn-1 Reserve Ki & +8% DEF/turn (∞).", healPerTurnPct: 5, startKiBonus: 1, defPerTurnPct: 8 },
       chained_xeno_goku: { name: "Unbreakable Will",    desc: "+8% DEF/turn (∞) & 30% Counter.", defPerTurnPct: 8, counterPct: 30 },
       ui_goku_ue_vegeta: { name: "Autonomous Silver",   desc: "35% Dodge, +1 turn-1 Reserve Ki & +15% Crit.", dodgePct: 35, startKiBonus: 1, critPct: 15 },
-      grand_priest:      { name: "Supreme Arbiter",     desc: "+2 turn-1 Reserve Ki, 35% Dodge & heals 7% HP/turn.", startKiBonus: 2, dodgePct: 35, healPerTurnPct: 7 },
+      grand_priest:      { name: "Supreme Arbiter",     desc: "+2 turn-1 Reserve Ki, 35% Dodge & heals 9% HP/turn.", startKiBonus: 2, dodgePct: 35, healPerTurnPct: 9 },
       super_janemba:     { name: "Reality Distortion",  desc: "Heals 2% Max Team HP/turn & +4% DEF/turn (∞).", healPerTurnPct: 2, defPerTurnPct: 4 },
       gowasu: { name: "Elder's Wisdom", desc: "+1 turn-1 Reserve Ki & heals 2% Max Team HP/turn.", startKiBonus: 1, healPerTurnPct: 2 },
       android_16:        { name: "Gentle Armor",        desc: "+6% DEF/turn (∞) & 22% Counter.", defPerTurnPct: 6, counterPct: 22 },
@@ -5358,7 +5514,6 @@
         },
         team: ["gamma2", "whis", "piccolo_base"],
         bench: null,
-        teamPresets: [],
         teams: [
           { name: "Team 1", members: ["gamma2", "whis", "piccolo_base"] },
           { name: "Team 2", members: ["goku_base", "vegeta_base", "krillin"] },
@@ -5476,11 +5631,11 @@
           localStorage.setItem(SAVE_KEY, JSON.stringify(save));
           pendingBonusToast = true;
         }
-        // Continuous God Mode: automatically unlock any newly added fighters, stages & keep Stones topped up
-        if (save.godMode || !!localStorage.getItem("db_ki_clash_pre_godmode_backup")) {
+        // Continuous God Mode: automatically unlock any newly added fighters & stages while active
+        // (does not clamp stones on load/pull so summoning & Cloud Sync reflect real stone spending)
+        if (save.godMode === true || (save.godMode === undefined && !!localStorage.getItem("db_ki_clash_pre_godmode_backup"))) {
           save.godMode = true;
           ROSTER.forEach(c => { save.owned[c.id] = Math.max(save.owned[c.id] || 0, 5); });
-          save.stones = Math.max(Number(save.stones) || 0, 99999);
           save.clearedStages = LADDER_STAGES.map(s => s.id);
           localStorage.setItem(SAVE_KEY, JSON.stringify(save));
         }
@@ -5558,11 +5713,15 @@
         return cp >= 100 ? sum : sum + cp;
       }, 0);
       const critPct = synCritOnly + passiveCritPool;
-      const dodgePct = valid.reduce((sum, id) => {
+      const dodgePct = Math.round((1 - valid.reduce((miss, id) => {
         const dp = (typeof getPassive === "function" && ROSTER_MAP[id]) ? getPassive(ROSTER_MAP[id]) : {};
         const dc = dp.dodgePct || 0;
-        if (dp.guaranteedDodge || dc >= 100) return sum;
-        return sum + dc;
+        if (dp.guaranteedDodge || dc >= 100) return miss;
+        return miss * (1 - Math.max(0, Math.min(99, dc)) / 100);
+      }, 1)) * 1000) / 10;
+      const counterPct = valid.reduce((sum, id) => {
+        const cp = (typeof getPassive === "function" && ROSTER_MAP[id]) ? getPassive(ROSTER_MAP[id]) : {};
+        return sum + (cp.counterPct || 0);
       }, 0);
 
       let totalHp = 0, sumAtk = 0, sumDef = 0;
@@ -5578,7 +5737,7 @@
       totalHp = Math.round((totalHp + benchHpBonus) * (1 + hpPct / 100));
       const avgAtk = valid.length ? Math.round((sumAtk / valid.length) * (1 + atkPct / 100)) : 0;
       const avgDef = valid.length ? Math.round(((sumDef / valid.length) + benchDefBonus) * (1 + defPct / 100)) : 0;
-      return { totalHp, avgAtk, avgDef, synergies, startKi, perTurnKi, atkPct, defPct, hpPct, addAtkPct, critPct, synCritOnly, dodgePct, benchHpBonus, benchDefBonus };
+      return { totalHp, avgAtk, avgDef, synergies, startKi, perTurnKi, atkPct, defPct, hpPct, addAtkPct, critPct, synCritOnly, dodgePct, counterPct, benchHpBonus, benchDefBonus };
     }
 
     const GAME_MULTI_FILTER_IDS = ["teamRoleFilter", "teamRarityFilter", "colSagaFilter", "colTagFilter", "colRarityFilter", "colRoleFilter"];
@@ -5792,6 +5951,48 @@
           border: "#e879f999", glow: "drop-shadow-[0_0_9px_rgba(192,132,252,0.85)]",
           roleCls: "text-amber-200", seriesLabel: "DBS"
         },
+        evil_kefla_rose: {
+          uri: EVIL_KEFLA_ROSE_DATA_URI, alt: "Evil Kefla (Rosé)",
+          bg: "radial-gradient(circle at 50% 45%, #f43f5e66, #1f0716 80%)",
+          border: "#fb718599", glow: "drop-shadow-[0_0_9px_rgba(244,63,94,0.85)]",
+          roleCls: "text-rose-200", seriesLabel: "SDBH"
+        },
+        ssj4_kefla: {
+          uri: SSJ4_KEFLA_DATA_URI, alt: "SSJ4 Kefla",
+          bg: "radial-gradient(circle at 50% 45%, #f43f5e66, #2e1065 80%)",
+          border: "#fde04799", glow: "drop-shadow-[0_0_10px_rgba(250,204,21,0.85)]",
+          roleCls: "text-amber-200", seriesLabel: "COLLAB"
+        },
+        evil_ssj5_kefla_eevee: {
+          uri: EVIL_SSJ5_KEFLA_EEVEE_DATA_URI, alt: "Evil SSJ5 Kefla & Eevee",
+          bg: "radial-gradient(circle at 50% 45%, #e879f966, #0f172a 80%)",
+          border: "#f0abfc99", glow: "drop-shadow-[0_0_11px_rgba(232,121,249,0.9)]",
+          roleCls: "text-fuchsia-200", seriesLabel: "COLLAB"
+        },
+        ssg_goten: {
+          uri: SSG_GOTEN_DATA_URI, alt: "SSG Goten",
+          bg: "radial-gradient(circle at 50% 45%, #ef444466, #450a0a 80%)",
+          border: "#f8717199", glow: "drop-shadow-[0_0_9px_rgba(239,68,68,0.8)]",
+          roleCls: "text-red-200", seriesLabel: "SDBH"
+        },
+        god_golden_frieza: {
+          uri: GOD_GOLDEN_FRIEZA_DATA_URI, alt: "Golden Frieza (GoD)",
+          bg: "radial-gradient(circle at 50% 45%, #facc1566, #3b0764 80%)",
+          border: "#c084fc99", glow: "drop-shadow-[0_0_10px_rgba(192,132,252,0.85)]",
+          roleCls: "text-amber-200", seriesLabel: "DBS"
+        },
+        god_tienshinhan: {
+          uri: GOD_TIENSHINHAN_DATA_URI, alt: "Tienshinhan (GoD)",
+          bg: "radial-gradient(circle at 50% 45%, #a855f766, #1e1b4b 80%)",
+          border: "#fde04799", glow: "drop-shadow-[0_0_10px_rgba(250,204,21,0.85)]",
+          roleCls: "text-purple-200", seriesLabel: "SDBH"
+        },
+        kaiba_blue_eyes: {
+          uri: KAIBA_BLUE_EYES_DATA_URI, alt: "Kaiba & Blue-Eyes White Dragon",
+          bg: "radial-gradient(circle at 50% 45%, #38bdf866, #0f172a 80%)",
+          border: "#7dd3fc99", glow: "drop-shadow-[0_0_10px_rgba(56,189,248,0.88)]",
+          roleCls: "text-sky-200", seriesLabel: "COLLAB"
+        },
         whitebeard: {
           uri: WHITEBEARD_DATA_URI, alt: "Whitebeard",
           bg: "radial-gradient(circle at 50% 45%, #e2e8f055, #09090b 80%)",
@@ -5941,6 +6142,10 @@
         angel_goku: [
           { label: "Default", uri: ANGEL_GOKU_DATA_URI },
           { label: "Alt Art #1", uri: ANGEL_GOKU_ALT_DATA_URI, bg: "radial-gradient(circle at 50% 45%, #38bdf866, #1e1b4b 82%)", border: "#7dd3fc99", glow: "drop-shadow-[0_0_10px_rgba(125,211,252,0.9)]" }
+        ],
+        ui_goku_ue_vegeta: [
+          { label: "Default", uri: UI_GOKU_UE_VEGETA_DATA_URI },
+          { label: "Alt Art #1", uri: UI_GOKU_UE_VEGETA_ALT_DATA_URI, bg: "radial-gradient(circle at 50% 45%, #a855f766, #0c1428 80%)", border: "#f0abfc99", glow: "drop-shadow-[0_0_10px_rgba(168,85,247,0.88)]" }
         ]
       };
       const baseCustomArt = CUSTOM_CARD_ART[c.id];
@@ -6581,6 +6786,11 @@
       const synCount = totals.synergies.length;
       const roles = new Set(teamIds.map(id => ROSTER_MAP[id]?.role).filter(Boolean));
       const roleCoverageBonus = (state.save.roleAdvantage && roles.size === 3) ? 180 : (state.save.roleAdvantage && roles.size === 2 ? 60 : 0);
+      const partnerBonus = teamIds.reduce((sum, id) => {
+        const tf = ROSTER_MAP[id]?.transform;
+        if (tf && tf.reqAlly && (teamIds.includes(tf.reqAlly) || benchId === tf.reqAlly)) return sum + 420;
+        return sum;
+      }, 0);
 
       let totalEdps = 0, totalEhp = 0, totalUtil = 0;
       let passiveSum = 0;
@@ -6602,7 +6812,7 @@
       } else {
         score = totalEdps * 0.85 + totalEhp * 0.08 + totalUtil * 135 + kiScore + synCount * 120 + passiveSum * 0.3 + roleCoverageBonus;
       }
-      return { score: Math.round(score), totals, edps: Math.round(totalEdps), ehp: Math.round(totalEhp) };
+      return { score: Math.round(score + partnerBonus), totals, edps: Math.round(totalEdps), ehp: Math.round(totalEhp) };
     }
 
     function runSmartAutoTeam(filterFn = null, filterLabel = "") {
@@ -7191,11 +7401,29 @@
 
       const roleSet = gameMultiFilters.teamRoleFilter;
       const rarSet = gameMultiFilters.teamRarityFilter;
+      const activeChal = state.activeChallengeFilterId ? CHALLENGE_STAGES.find(s => s.id === state.activeChallengeFilterId) : null;
       const ownedList = ROSTER
         .filter(c => (state.save.owned[c.id] || 0) > 0)
+        .filter(c => !activeChal || activeChal.check(c))
         .filter(c => !roleSet.size || getFighterRoles(c).some(r => roleSet.has(r)))
         .filter(c => !rarSet.size || rarSet.has(c.rarity))
         .sort((a, b) => RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]);
+
+      let chalBanner = document.getElementById("teamChalFilterBanner");
+      if (activeChal) {
+        if (!chalBanner) {
+          chalBanner = document.createElement("div");
+          chalBanner.id = "teamChalFilterBanner";
+          chalBanner.className = "mb-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-fuchsia-950/60 border border-fuchsia-400/60 text-xs text-fuchsia-100";
+          const gridEl = document.getElementById("teamRosterGrid");
+          gridEl.parentNode.insertBefore(chalBanner, gridEl);
+        }
+        chalBanner.innerHTML = `<span>Filtering legal fighters for <strong>${activeChal.name}</strong> (${activeChal.ruleLabel} · ${ownedList.length} shown)</span><button type="button" id="clearChalFilterBtn" class="px-2.5 py-1 rounded bg-black/50 border border-fuchsia-300/60 text-[10px] font-black uppercase text-amber-200 hover:text-white cursor-pointer">Clear Filter</button>`;
+        chalBanner.classList.remove("hidden");
+        document.getElementById("clearChalFilterBtn").onclick = () => { state.activeChallengeFilterId = null; renderTeamView(); };
+      } else if (chalBanner) {
+        chalBanner.classList.add("hidden");
+      }
 
       document.getElementById("teamRosterGrid").innerHTML = ownedList.map(c => renderMiniCard(c.id, { selected: state.save.team.includes(c.id) || state.save.bench === c.id })).join("");
       document.querySelectorAll("#teamRosterGrid [data-card-id]").forEach(el => {
@@ -7369,7 +7597,7 @@
             ${tfStages.map((stg, idx) => `<button data-tf-stage="${idx + 1}" class="py-1.5 px-1.5 text-[10px] font-black uppercase border transition ${tfIdx === idx + 1 ? "bg-amber-400 border-amber-200 text-black shadow-[0_0_12px_rgba(251,191,36,0.45)]" : "bg-black/45 border-amber-400/40 text-amber-300 hover:bg-amber-400/20 cursor-pointer"} inline-flex items-center justify-center gap-0.5"><i data-lucide="zap" class="w-2.5 h-2.5 shrink-0"></i>${stg.short.replace(" Kefla", "")}</button>`).join("")}
           </div>
         ` : ""}
-        ${(charId === "angel_goku") ? (() => {
+        ${(["angel_goku", "ui_goku_ue_vegeta"].includes(charId)) ? (() => {
           const curAlt = (state.save && state.save.altArts && state.save.altArts[charId]) || 0;
           return `
           <div class="grid grid-cols-2 gap-1.5 mb-3">
@@ -7383,10 +7611,10 @@
             <button id="detailTagBBtn" class="py-1.5 px-2 text-[11px] font-black uppercase border transition ${isTagB ? "bg-fuchsia-500/90 border-fuchsia-200 text-white shadow-[0_0_12px_rgba(217,70,239,0.4)]" : "bg-black/45 border-fuchsia-500/35 text-amber-200 hover:bg-fuchsia-500/15 cursor-pointer"}">⇄ ${ts.tagLabel || ts.short} (B)</button>
           </div>
         ` : ""}
-        ${cardArtSvg(viewChar, false)}
+        <div id="detailArtZoomBox" title="Click to view full artwork" class="relative group cursor-zoom-in rounded-lg transition hover:ring-2 hover:ring-amber-300/80">${cardArtSvg(viewChar, false)}<span class="pointer-events-none absolute top-2 right-14 px-1.5 py-0.5 rounded bg-black/75 border border-amber-400/50 text-[10px] font-black text-amber-300 opacity-85 group-hover:opacity-100">⤢</span></div>
         ${(hasTf && tfIdx < tfStages.length) ? (() => {
           const nextTf = tfStages[tfIdx];
-          const nTrig = nextTf.trigger === "turn1" ? "Turn 1" : nextTf.trigger === "turn2" ? "Turn 2" : nextTf.trigger === "turn3" ? "Turn 3" : nextTf.trigger === "turn3_ki1" ? "Turn 3 + 1 Ki" : nextTf.trigger === "turn4" ? "Turn 4" : "HP ≤ 50%";
+          const nTrig = nextTf.trigger === "turn1" ? "Turn 1" : nextTf.trigger === "turn2" ? "Turn 2" : nextTf.trigger === "turn3" ? "Turn 3" : nextTf.trigger === "turn3_ki1" ? "Turn 3 + 1 Ki" : nextTf.trigger === "turn4" ? "Turn 4" : nextTf.trigger === "ally_enemyHp" ? `${nextTf.reqAllyLabel || nextTf.reqAlly} + Enemy ≤ ${nextTf.enemyHpPct}% HP` : "HP ≤ 50%";
           const nHeal = nextTf.healPct ? ` · +${nextTf.healPct}% HP Heal` : "";
           return `<div class="mt-2 px-2.5 py-1.5 bg-amber-950/50 border border-amber-400/50 text-[11px] font-bold text-amber-200 text-center">Transforms to ${nextTf.short || "Transformed"}: ${nTrig} · ${nextTf.kiCost > 0 ? `Spends ${nextTf.kiCost} Ki` : "0 Ki Free Action"}${nHeal}</div>`;
         })() : ""}
@@ -7449,6 +7677,8 @@
       `;
       modal.classList.remove("hidden");
       document.getElementById("closeDetailBtn").addEventListener("click", () => modal.classList.add("hidden"));
+      const zoomBox = document.getElementById("detailArtZoomBox");
+      if (zoomBox) zoomBox.addEventListener("click", () => openGameArtViewer(charId, viewChar, isTf, hasTag, isTagB));
       if (hasTf) {
         document.getElementById("detailModalCard").querySelectorAll("[data-tf-stage]").forEach(btn => {
           btn.addEventListener("click", () => {
@@ -7465,7 +7695,7 @@
           if (!state.save.altArts) state.save.altArts = {};
           state.save.altArts[charId] = idx;
           persistSave();
-          openDetailModal(charId, isTf);
+          openDetailModal(charId, hasTag ? isTagB : isTf);
           if (typeof renderHome === "function" && state.tab === "home") renderHome();
           if (typeof renderCollection === "function" && state.tab === "collection") renderCollection();
         };
@@ -7488,9 +7718,10 @@
 
     function syncDevModeUI() {
       const hasBackup = !!localStorage.getItem(DEV_GOD_BACKUP_KEY);
+      const isGodActive = !!(state.save && state.save.godMode);
       const badge = document.getElementById("godModeStatusBadge");
       const restoreBtn = document.getElementById("godModeRestoreBtn");
-      if (badge) badge.classList.toggle("hidden", !hasBackup);
+      if (badge) badge.classList.toggle("hidden", !isGodActive);
       if (restoreBtn) restoreBtn.classList.toggle("hidden", !hasBackup);
     }
 
@@ -7814,6 +8045,7 @@
                 </div>
               </div>
               <div class="flex gap-2">
+                <button data-chal-filter="${st.id}" title="Open Team Builder showing only fighters eligible for ${st.ruleLabel}" class="px-2.5 py-2 bg-[#161028] border border-fuchsia-400/50 hover:border-amber-300 text-fuchsia-200 font-black uppercase text-[10px] shrink-0 cursor-pointer">Filter</button>
                 <button data-chal-auto="${st.id}" class="px-2.5 py-2 bg-[#1a1030] border border-cyan-400/50 hover:border-amber-300 text-cyan-200 font-black uppercase text-[10px] shrink-0" ${ownedEligibleCount < 3 ? "disabled" : ""}><i data-lucide="sparkles" class="w-3 h-3 inline-block mr-1 -mt-0.5"></i>Auto</button>
                 <button data-chal-fight="${st.id}" class="${eligible ? "arcade-btn-primary text-white" : "bg-black/50 border border-slate-600 text-slate-400 cursor-not-allowed"} w-full py-2 font-black uppercase text-xs" ${eligible ? "" : "disabled"}>
                   ${eligible ? `Fight (+${reward})` : `Requires ${st.ruleLabel}`}
@@ -7822,6 +8054,16 @@
             </div>
           `;
         }).join("");
+
+        chalPanel.querySelectorAll("[data-chal-filter]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.activeChallengeFilterId = btn.dataset.chalFilter;
+            if (typeof switchTab === "function") switchTab("team");
+            if (typeof renderTeamView === "function") renderTeamView();
+            const st = CHALLENGE_STAGES.find(s => s.id === state.activeChallengeFilterId);
+            if (st && typeof showToast === "function") showToast(`Showing fighters legal for ${st.name} (${st.ruleLabel}).`, "info");
+          });
+        });
 
         chalPanel.querySelectorAll("[data-chal-auto]").forEach(btn => {
           btn.addEventListener("click", () => {
@@ -7987,6 +8229,12 @@
       if (trig === "turn3_ki1") return b.turn >= 3 && u.ki >= (kiNeed || 1);
       if (trig === "turn4_ki2") return b.turn >= 4 && u.ki >= (kiNeed || 2);
       if (trig === "hp50") return side.hp <= side.maxHp * 0.5;
+      if (trig === "ally_enemyHp") {
+        const opp = b[sideKey === "player" ? "cpu" : "player"];
+        const hasAlly = !tf.reqAlly || side.units.some(x => x.id === tf.reqAlly || x.char?.id === tf.reqAlly) || (side.benchId === tf.reqAlly);
+        const hpOk = !tf.enemyHpPct || (opp && opp.maxHp > 0 && opp.hp <= opp.maxHp * (tf.enemyHpPct / 100));
+        return hasAlly && hpOk;
+      }
       return false;
     }
 
@@ -8012,6 +8260,7 @@
         tags: tf.tags || u.char.tags,
         passive: tf.passive || u.char.passive,
         skills: tf.skills || u.char.skills,
+        buddy: tf.buddy || u.char.buddy || null,
         transform: tf.nextTransform || null
       };
       let healNote = "";
@@ -8208,6 +8457,7 @@
           synAddAtkPct: pTotals.addAtkPct || 0,
           synCritPct: pTotals.synCritOnly || 0,
           fullCollab: state.save.team.length === 3 && state.save.team.every(id => ROSTER_MAP[id]?.series === "Collab"),
+          benchId: state.save.bench || null,
           units: pUnits,
           hp: (cfg.carryHp !== undefined) ? Math.min(pTotals.totalHp, Math.max(1, cfg.carryHp)) : pTotals.totalHp,
           maxHp: pTotals.totalHp,
@@ -8649,6 +8899,16 @@
         else unit.ki = Math.min(6, (unit.ki || 0) + buddy.kiGain);
         parts.push(`+${buddy.kiGain} KI`);
       }
+      if (buddy.atkBuffPct) {
+        const turns = buddy.atkBuffTurns || 2;
+        side.atkBuff = { pct: Math.max(side.atkBuff?.pct || 0, buddy.atkBuffPct), turns: Math.max(side.atkBuff?.turns || 0, turns) };
+        parts.push(`+${buddy.atkBuffPct}% ATK (${turns}t)`);
+      }
+      if (buddy.defBuffPct) {
+        const turns = buddy.defBuffTurns || 2;
+        side.defBuff = { pct: Math.max(side.defBuff?.pct || 0, buddy.defBuffPct), turns: Math.max(side.defBuff?.turns || 0, turns) };
+        parts.push(`+${buddy.defBuffPct}% DEF (${turns}t)`);
+      }
       if (buddy.dmgMult) {
         const raw = effectiveAtk(unit, side) * buddy.dmgMult * getRoleAdvantageMult(unit.char.role, opp.units);
         const mit = buddy.ignoreDef ? 0 : effectiveDef(opp) * 0.65;
@@ -8676,17 +8936,17 @@
       const defSide = b[targetSideKey];
       const attP = unit.char.passive || {};
 
-      // Check Dodge across defending team — pools non-guaranteed passive dodgePct across active squad
+      // Check Dodge across defending team — stacks non-guaranteed passive dodgePct multiplicatively (independent rolls)
       const hasGuaranteedDodge = (defSide.units || []).some(u => {
         const dp = getPassive(u.char);
         return !!dp.guaranteedDodge || (dp.dodgePct || 0) >= 100;
       });
-      const teamDodgePool = (defSide.units || []).reduce((sum, u) => {
+      const teamDodgePool = (1 - (defSide.units || []).reduce((miss, u) => {
         const dp = getPassive(u.char);
         const dc = dp.dodgePct || 0;
-        if (dp.guaranteedDodge || dc >= 100) return sum;
-        return sum + dc;
-      }, 0);
+        if (dp.guaranteedDodge || dc >= 100) return miss;
+        return miss * (1 - Math.max(0, Math.min(99, dc)) / 100);
+      }, 1)) * 100;
       const nullifyDodge = !!skill.nullifyDodge || !!attP.nullifyDodge;
       const effectiveDodge = nullifyDodge ? 0 : ((defSide.guaranteedDodgeNext || hasGuaranteedDodge) ? 100 : teamDodgePool);
       if (!isFollowUp && !nullifyDodge && effectiveDodge > 0 && Math.random() * 100 < effectiveDodge) {
@@ -8819,16 +9079,22 @@
         });
       }
 
-      // Counter attack (once per non-follow-up hit)
-      if (!isFollowUp && defSide.hp > 0) {
-        const counterUnit = defSide.units.find(du => du.char.passive && du.char.passive.counterPct && Math.random() * 100 < du.char.passive.counterPct);
-        if (counterUnit) {
-          const cRaw = effectiveAtk(counterUnit, defSide) * 0.5 * getRoleAdvantageMult(counterUnit.char.role, attSide.units);
-          const cDmg = Math.max(15, Math.round(cRaw - effectiveDef(attSide) * 0.4));
+      // Counter reflect (stackable % of damage taken reflected back at attacker)
+      if (!isFollowUp && defSide.hp > 0 && dmg > 0) {
+        const teamCounterPct = (defSide.units || []).reduce((sum, du) => {
+          const dp = getPassive(du.char) || {};
+          return sum + (dp.counterPct || 0);
+        }, 0);
+        if (teamCounterPct > 0) {
+          const counterUnit = (defSide.units || []).reduce((best, du) => {
+            const cp = (getPassive(du.char) || {}).counterPct || 0;
+            return cp > best.cp ? { du, cp } : best;
+          }, { du: defSide.units[0], cp: -1 }).du;
+          const cDmg = Math.max(1, Math.round(dmg * (teamCounterPct / 100)));
           attSide.hp = Math.max(0, attSide.hp - cDmg);
           if (attSide.hp <= 0) checkRevive(attackerSideKey);
           spawnFloat(attackerSideKey, `COUNTER -${cDmg}`, "text-orange-300");
-          addLog(`${counterUnit.char.short} COUNTERED for ${cDmg} dmg!`);
+          addLog(`${counterUnit.char.short} reflected ${teamCounterPct}% damage (${cDmg} dmg)!`);
         }
       }
 
@@ -9379,6 +9645,28 @@
         if (rows.length) {
           const totalDmg = rows.reduce((s, r) => s + (r.dmg || 0), 0);
           const totalHeals = rows.reduce((s, r) => s + (r.heals || 0), 0);
+          try {
+            const topRow = [...rows].sort((a, z) => ((z.dmg || 0) + (z.heals || 0) + (z.mit || 0)) - ((a.dmg || 0) + (a.heals || 0) + (a.mit || 0)))[0];
+            const mvpChar = topRow ? (ROSTER_MAP[topRow.id] || null) : null;
+            const kind = (b.cfg && b.cfg.kind) || "quick";
+            const modeLabel = kind === "endless" ? "Endless Rift" : kind === "challenge" ? "Challenge" : kind === "ladder" ? "Ladder" : "Quick Battle";
+            const stageLabel = kind === "endless" ? `Wave ${b.cfg.wave || 1}` : (b.cfg.cpuName || b.cfg.stageName || "Arena");
+            const HIST_KEY = "db_ki_clash_match_history_v1";
+            const hist = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
+            hist.unshift({
+              mode: modeLabel,
+              stage: stageLabel,
+              result: victory ? "WIN" : "LOSS",
+              turns: b.turn || 0,
+              team: (state.save.team || []).map(id => (ROSTER_MAP[id] && ROSTER_MAP[id].short) || id),
+              bench: (state.save.bench && ROSTER_MAP[state.save.bench]) ? ROSTER_MAP[state.save.bench].short : null,
+              mvp: mvpChar ? mvpChar.short : (topRow ? topRow.id : "—"),
+              mvpDmg: topRow ? (topRow.dmg || 0) : 0,
+              ts: new Date().toISOString()
+            });
+            localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 10)));
+            if (typeof window.renderMatchHistory === "function") window.renderMatchHistory();
+          } catch {}
           const totalMit = rows.reduce((s, r) => s + (r.mit || 0), 0);
           const totalCrits = rows.reduce((s, r) => s + (r.crits || 0), 0);
           const maxDmg = Math.max(1, ...rows.map(r => r.dmg || 0));
@@ -9679,6 +9967,7 @@
                   : tf.trigger === "ki1" ? "1 Ki"
                   : tf.trigger === "turn3_ki1" ? "Turn 3 + 1 Ki"
                   : tf.trigger === "turn4_ki2" ? "Turn 4 + 2 Ki"
+                  : tf.trigger === "ally_enemyHp" ? `${tf.reqAllyLabel || tf.reqAlly} + Enemy ≤ ${tf.enemyHpPct}% HP`
                   : "HP ≤ 50%";
                 const costTxt = tf.kiCost > 0 ? ` (${tf.kiCost} Ki)` : "";
                 return `<button data-transform-unit="${b.selectedUnitIdx}" ${tfReady ? "" : "disabled"} class="px-2.5 py-1 text-[10px] font-black uppercase border transition ${
@@ -10611,6 +10900,10 @@
         }
 
         cloudSuppressAuto = true;
+        saveObj.godMode = saveObj.godMode === true;
+        if (!saveObj.godMode) {
+          try { localStorage.removeItem(DEV_GOD_BACKUP_KEY); } catch {}
+        }
         localStorage.setItem(SAVE_KEY, JSON.stringify(saveObj));
         state.save = loadSave();
         state.battle = null;
@@ -10971,7 +11264,7 @@
       resize();
 
       function tick(ts) {
-        if (document.hidden || !document.body.classList.contains("ui-christmas")) {
+        if (document.hidden || document.body.classList.contains("lite-fx") || !document.body.classList.contains("ui-christmas")) {
           rafId = 0;
           ctx.clearRect(0, 0, w, h);
           return;
@@ -11017,7 +11310,7 @@
       }
 
       window.syncXmasSnow = () => {
-        if (document.body.classList.contains("ui-christmas") && !document.hidden) {
+        if (document.body.classList.contains("ui-christmas") && !document.hidden && !document.body.classList.contains("lite-fx")) {
           if (!rafId) { lastTs = 0; rafId = requestAnimationFrame(tick); }
         } else if (rafId) {
           cancelAnimationFrame(rafId);
@@ -11292,5 +11585,161 @@
       }
     })();
 </script>
+
+  <!-- Full-Art Lightbox Viewer -->
+  <div id="gameArtLightbox" class="hidden fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="relative w-full max-w-lg rounded-2xl border border-amber-400/50 bg-[#0b1020] p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.8)] flex flex-col gap-3">
+      <div id="gameArtLbStage" class="w-full h-[68vh] max-h-[560px] rounded-xl flex items-center justify-center p-3 overflow-hidden border border-white/15">
+        <img id="gameArtLbImg" src="" alt="" class="max-w-full max-h-full object-contain drop-shadow-[0_0_20px_rgba(0,0,0,0.75)]" />
+      </div>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div id="gameArtLbTitle" class="text-sm font-black text-white tracking-wide"></div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <div id="gameArtLbAlts" class="flex items-center gap-1.5"></div>
+          <button id="gameArtLbClose" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/20 text-xs font-black text-slate-200 cursor-pointer">×</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.openGameArtViewer = function(charId, viewChar, isTf, hasTag, isTagB) {
+      const lb = document.getElementById("gameArtLightbox");
+      const stage = document.getElementById("gameArtLbStage");
+      const img = document.getElementById("gameArtLbImg");
+      const title = document.getElementById("gameArtLbTitle");
+      const alts = document.getElementById("gameArtLbAlts");
+      if (!lb || !img) return;
+      const artKey = (viewChar && (viewChar.artId || viewChar.id)) || charId;
+      const getEntry = () => {
+        const curAlt = (state.save && state.save.altArts && state.save.altArts[charId]) || 0;
+        if (curAlt === 1 && typeof ALT_CARD_ART !== "undefined" && ALT_CARD_ART[charId]) {
+          const altVal = ALT_CARD_ART[charId];
+          return Array.isArray(altVal) ? altVal[0] : altVal;
+        }
+        if (typeof CUSTOM_CARD_ART !== "undefined") {
+          return CUSTOM_CARD_ART[artKey] || CUSTOM_CARD_ART[charId] || null;
+        }
+        return null;
+      };
+      const entry = getEntry();
+      if (!entry || !entry.uri) return;
+      const [c1, c2] = (viewChar && viewChar.palette) || ["#38bdf8", "#0f172a"];
+      const applyArt = () => {
+        const e = getEntry() || entry;
+        img.src = e.uri;
+        img.alt = (viewChar && viewChar.name) || e.alt || charId;
+        stage.style.background = e.bg || `radial-gradient(circle at 50% 45%, ${c1}66, ${c2} 84%)`;
+        title.textContent = (viewChar && viewChar.name) || e.alt || charId;
+      };
+      applyArt();
+      alts.innerHTML = "";
+      if (["angel_goku", "ui_goku_ue_vegeta"].includes(charId)) {
+        const curAlt = (state.save && state.save.altArts && state.save.altArts[charId]) || 0;
+        [["Default", 0], ["Alt Art #1", 1]].forEach(([label, idx]) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = label;
+          b.className = idx === curAlt
+            ? "px-2.5 py-1 rounded-lg bg-amber-400 border border-amber-200 text-xs font-black text-zinc-950 cursor-pointer"
+            : "px-2.5 py-1 rounded-lg bg-slate-900 border border-white/20 text-xs font-bold text-slate-300 hover:text-white cursor-pointer";
+          b.onclick = () => {
+            if (!state.save.altArts) state.save.altArts = {};
+            state.save.altArts[charId] = idx;
+            saveGame();
+            applyArt();
+            openDetailModal(charId, hasTag ? isTagB : isTf);
+            openGameArtViewer(charId, viewChar, isTf, hasTag, isTagB);
+          };
+          alts.appendChild(b);
+        });
+      }
+      lb.classList.remove("hidden");
+    };
+    (function() {
+      const lb = document.getElementById("gameArtLightbox");
+      const closeBtn = document.getElementById("gameArtLbClose");
+      if (!lb) return;
+      const close = () => lb.classList.add("hidden");
+      if (closeBtn) closeBtn.onclick = close;
+      lb.addEventListener("click", (e) => { if (e.target === lb) close(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !lb.classList.contains("hidden")) close(); });
+    })();
+  </script>
+
+  <script>
+    (function() {
+      const LITE_KEY = "db_ki_clash_lite_fx";
+      function getInitialLiteFx() {
+        const saved = localStorage.getItem(LITE_KEY);
+        if (saved === "1") return true;
+        if (saved === "0") return false;
+        return !!(window.matchMedia && (window.matchMedia("(max-width: 768px)").matches && window.matchMedia("(pointer: coarse)").matches));
+      }
+      function applyLiteFx(on) {
+        document.body.classList.toggle("lite-fx", !!on);
+        const btn = document.getElementById("liteFxToggleBtn");
+        if (btn) {
+          btn.textContent = on ? "On" : "Off";
+          btn.className = on
+            ? "px-3 py-1.5 rounded border text-[11px] font-black uppercase cursor-pointer transition bg-emerald-500/25 border-emerald-400 text-emerald-200"
+            : "px-3 py-1.5 rounded border text-[11px] font-black uppercase cursor-pointer transition bg-black/50 border-[var(--ui-border)] text-slate-200 hover:border-emerald-300";
+        }
+        if (typeof window.syncXmasSnow === "function") window.syncXmasSnow();
+      }
+      applyLiteFx(getInitialLiteFx());
+      const btn = document.getElementById("liteFxToggleBtn");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const next = !document.body.classList.contains("lite-fx");
+          try { localStorage.setItem(LITE_KEY, next ? "1" : "0"); } catch {}
+          applyLiteFx(next);
+          if (typeof showToast === "function") showToast(next ? "Lite FX ON — battery saver enabled." : "Lite FX OFF — full effects enabled.", "info");
+        });
+      }
+    })();
+  </script>
+
+  <script>
+    window.renderMatchHistory = function() {
+      const box = document.getElementById("matchHistoryList");
+      if (!box) return;
+      let hist = [];
+      try { hist = JSON.parse(localStorage.getItem("db_ki_clash_match_history_v1") || "[]"); } catch {}
+      if (!Array.isArray(hist) || !hist.length) {
+        box.innerHTML = `<div class="text-slate-400 py-1">No battles recorded yet.</div>`;
+        return;
+      }
+      box.innerHTML = hist.map(h => {
+        const resCls = h.result === "WIN" ? "text-emerald-300 border-emerald-400/50 bg-emerald-500/15" : "text-rose-300 border-rose-400/50 bg-rose-500/15";
+        const benchTxt = h.bench ? ` + Bench: ${h.bench}` : "";
+        return `<div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-black/45 border border-white/10">
+          <div class="min-w-0">
+            <div class="font-bold text-white truncate">${h.mode} · ${h.stage} <span class="text-slate-400 font-normal">(${h.turns}t)</span></div>
+            <div class="text-[10px] text-slate-300 truncate">${(h.team || []).join(", ")}${benchTxt} · MVP: <span class="text-amber-300 font-bold">${h.mvp}</span> (${Number(h.mvpDmg || 0).toLocaleString()} dmg)</div>
+          </div>
+          <span class="px-1.5 py-0.5 rounded border text-[9px] font-black uppercase shrink-0 ${resCls}">${h.result}</span>
+        </div>`;
+      }).join("");
+    };
+    window.renderMatchHistory();
+    (function() {
+      const expBtn = document.getElementById("exportBundleBtn");
+      if (!expBtn) return;
+      expBtn.addEventListener("click", () => {
+        const presets = (state.save && Array.isArray(state.save.teams)) ? state.save.teams.slice(0, MAX_TEAMS) : [];
+        const payload = { v: 2, type: "bundle", presets: presets.map(p => ({ name: p.name, members: p.members || [], bench: p.bench || null })) };
+        const json = JSON.stringify(payload);
+        const code = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const out = (location.protocol === "http:" || location.protocol === "https:")
+          ? `${location.origin}${location.pathname}?importSquad=${code}`
+          : code;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(out).then(() => showToast(`Copied ${presets.length}-slot squad bundle!`, "good")).catch(() => prompt("Copy squad bundle code:", out));
+        } else {
+          prompt("Copy squad bundle code:", out);
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
