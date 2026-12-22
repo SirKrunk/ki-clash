@@ -2623,6 +2623,10 @@
               <option value="Support">Support</option>
               <option value="Defense">Defense</option>
             </select>
+            <label for="colShowUnowned" class="inline-flex items-center gap-1.5 bg-[var(--ui-surface)] border border-[var(--ui-border)] px-2.5 py-1.5 text-xs font-bold text-slate-200 cursor-pointer select-none hover:border-amber-400 transition whitespace-nowrap">
+              <input id="colShowUnowned" type="checkbox" checked class="accent-amber-400 cursor-pointer" />
+              <span>Show Unowned</span>
+            </label>
           </div>
         </div>
         <div id="collectionGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
@@ -3254,18 +3258,54 @@
       if (typeof showToast === "function") showToast(`Imported "${presetName}" from ${sourceLabel}${skipNote}!`, "good");
       return true;
     }
-    const _importWikiBtn = document.getElementById("importWikiSquadBtn");
-    if (_importWikiBtn) {
-      _importWikiBtn.addEventListener("click", () => {
-        const raw = prompt("Paste a squad code copied from the Wiki (or JSON):");
-        if (!raw) return;
+    window.openWikiCodeModal = function(mode = "import", copyValue = "") {
+      const modal = document.getElementById("wikiImportModal");
+      const titleEl = document.getElementById("wikiImportModalTitle");
+      const subEl = document.getElementById("wikiImportModalSub");
+      const inputEl = document.getElementById("wikiImportInput");
+      const confirmBtn = document.getElementById("wikiImportConfirmBtn");
+      const cancelBtn = document.getElementById("wikiImportCancelBtn");
+      const closeBtn = document.getElementById("wikiImportCloseBtn");
+      if (!modal || !inputEl) return;
+      const isCopy = mode === "copy";
+      if (titleEl) titleEl.textContent = isCopy ? "Copy Squad Bundle Code" : "Import Squad from Wiki";
+      if (subEl) subEl.textContent = isCopy ? "Select and copy this code to share all 10 squads (includes Bench slots)." : "Paste a squad code copied from the Wiki (or JSON). Includes Bench slots.";
+      inputEl.value = isCopy ? String(copyValue || "") : "";
+      inputEl.readOnly = isCopy;
+      if (confirmBtn) confirmBtn.textContent = isCopy ? "Copy Code" : "Import Squad";
+      const close = () => modal.classList.add("hidden");
+      const handleConfirm = () => {
+        if (isCopy) {
+          inputEl.select();
+          try { document.execCommand("copy"); } catch {}
+          if (typeof showToast === "function") showToast("Copied squad bundle code!", "good");
+          close();
+          return;
+        }
+        const raw = inputEl.value.trim();
+        if (!raw) { inputEl.focus(); return; }
         const payload = decodeWikiSquadCode(raw);
         if (!payload) {
           if (typeof showToast === "function") showToast("Could not read squad code.", "warn");
           return;
         }
+        close();
         importWikiSquadPayload(payload, "Wiki");
-      });
+      };
+      if (confirmBtn) confirmBtn.onclick = handleConfirm;
+      if (cancelBtn) cancelBtn.onclick = close;
+      if (closeBtn) closeBtn.onclick = close;
+      modal.onclick = (e) => { if (e.target === modal) close(); };
+      inputEl.onkeydown = (e) => {
+        if (e.key === "Escape") close();
+        if (e.key === "Enter" && !e.shiftKey && !isCopy) { e.preventDefault(); handleConfirm(); }
+      };
+      modal.classList.remove("hidden");
+      setTimeout(() => { inputEl.focus(); if (isCopy) inputEl.select(); }, 40);
+    };
+    const _importWikiBtn = document.getElementById("importWikiSquadBtn");
+    if (_importWikiBtn) {
+      _importWikiBtn.addEventListener("click", () => window.openWikiCodeModal("import"));
     }
     renderTeamPresets();
 
@@ -5595,9 +5635,9 @@
         team: ["gamma2", "whis", "piccolo_base"],
         bench: null,
         teams: [
-          { name: "Team 1", members: ["gamma2", "whis", "piccolo_base"] },
-          { name: "Team 2", members: ["goku_base", "vegeta_base", "krillin"] },
-          { name: "Team 3", members: ["goku_base", "whis", "piccolo_base"] }
+          { name: "Team 1", members: ["gamma2", "whis", "piccolo_base"], bench: null },
+          { name: "Team 2", members: ["goku_base", "vegeta_base", "krillin"], bench: null },
+          { name: "Team 3", members: ["goku_base", "whis", "piccolo_base"], bench: null }
         ],
         activeTeamIndex: 0,
         clearedStages: [],
@@ -5658,7 +5698,7 @@
             bestDefStack: Math.max(0, Number(parsed.records.bestDefStack) || 0),
             fastestLadder: (parsed.records.fastestLadder && typeof parsed.records.fastestLadder === "object") ? parsed.records.fastestLadder : {},
             totalWins: Math.max(0, Number(parsed.records.totalWins) || 0)
-          } : { bestHit: 0, bestAtkStack: 0, fastestLadder: {}, totalWins: 0 },
+          } : { bestHit: 0, bestAtkStack: 0, bestDefStack: 0, fastestLadder: {}, totalWins: 0 },
           wallpaper: ["beerus", "gogeta", "bluegogeta", "gogetaback", "jotaro", "frieza", "chainedgoku", "garou", "vegitoblue", "erentitan", "blackrose"].includes(parsed.wallpaper) ? parsed.wallpaper : "beerus",
           shards: Math.max(0, Math.floor(Number(parsed.shards) || 0)),
           tickets: Math.max(0, Math.floor(Number(parsed.tickets) || 0)),
@@ -5686,24 +5726,32 @@
           while (out.length < 3) out.push(ownedPool[out.length] || defTeam[out.length]);
           return out;
         };
+        const validBenchId = (b, members) => (typeof b === "string" && ROSTER_MAP[b] && (save.owned[b] || 0) > 0 && !members.includes(b)) ? b : null;
         if (Array.isArray(parsed.teams) && parsed.teams.length > 0) {
-          save.teams = parsed.teams.slice(0, 10).map((t, idx) => ({
-            name: (t && typeof t.name === "string" && t.name.trim()) ? t.name.trim().slice(0, 20) : `Team ${idx + 1}`,
-            members: fillValidMembers(t && t.members)
-          }));
+          save.teams = parsed.teams.slice(0, 10).map((t, idx) => {
+            const members = fillValidMembers(t && t.members);
+            const fallbackB = (idx === (Number(parsed.activeTeamIndex) || 0)) ? parsed.bench : null;
+            const bench = validBenchId((t && t.bench !== undefined) ? t.bench : fallbackB, members);
+            return {
+              name: (t && typeof t.name === "string" && t.name.trim()) ? t.name.trim().slice(0, 20) : `Team ${idx + 1}`,
+              members,
+              bench
+            };
+          });
         } else {
           // Seamless migration: keep existing team as Team 1 + create 2 starter slots
           const p2 = ownedPool.slice(0, 3);
           const p3 = [...new Set([...save.team.slice(0, 1), ...ownedPool])].slice(0, 3);
           save.teams = [
-            { name: "Team 1", members: [...save.team] },
-            { name: "Team 2", members: fillValidMembers(p2) },
-            { name: "Team 3", members: fillValidMembers(p3) }
+            { name: "Team 1", members: [...save.team], bench: validBenchId(parsed.bench, save.team) },
+            { name: "Team 2", members: fillValidMembers(p2), bench: null },
+            { name: "Team 3", members: fillValidMembers(p3), bench: null }
           ];
         }
-        if (save.teams.length === 0) save.teams = [{ name: "Team 1", members: [...save.team] }];
+        if (save.teams.length === 0) save.teams = [{ name: "Team 1", members: [...save.team], bench: validBenchId(parsed.bench, save.team) }];
         save.activeTeamIndex = Math.max(0, Math.min(save.teams.length - 1, Number(parsed.activeTeamIndex) || 0));
         save.team = save.teams[save.activeTeamIndex].members;
+        save.bench = save.teams[save.activeTeamIndex].bench || null;
         // One-time +500 Dragon Stones gift for players migrating their existing localStorage save
         if (!save.bonus500Granted) {
           save.stones = (Number(save.stones) || 0) + 500;
@@ -7576,11 +7624,14 @@
       const tagSet = gameMultiFilters.colTagFilter;
       const rarSet = gameMultiFilters.colRarityFilter;
       const roleSet = gameMultiFilters.colRoleFilter;
+      const showUnownedEl = document.getElementById("colShowUnowned");
+      const showUnowned = showUnownedEl ? showUnownedEl.checked : true;
 
       const ownedCount = ROSTER.filter(c => (state.save.owned[c.id] || 0) > 0).length;
 
 
       const list = ROSTER.filter(c => {
+        if (!showUnowned && (state.save.owned[c.id] || 0) <= 0) return false;
         if (q && !c.name.toLowerCase().includes(q) && !c.tags.some(t => t.toLowerCase().includes(q))) return false;
         if (sagaSet.size && !sagaSet.has(getCharSaga(c))) return false;
         if (tagSet.size && !c.tags.some(t => tagSet.has(t))) return false;
@@ -11119,6 +11170,8 @@
       el.addEventListener("input", renderCollectionView);
       if (id !== "colSearch") el.addEventListener("change", renderCollectionView);
     });
+    const colShowUnownedEl = document.getElementById("colShowUnowned");
+    if (colShowUnownedEl) colShowUnownedEl.addEventListener("change", renderCollectionView);
 
     document.getElementById("modeTabLadder").addEventListener("click", () => { state.battleModeView = "ladder"; renderBattleLobby(); });
     const modeTabChal = document.getElementById("modeTabChallenges");
@@ -11591,11 +11644,13 @@
             }
           });
           const searchEl = document.getElementById("colSearch");
+          const showUnownedEl = document.getElementById("colShowUnowned");
           const payload = {
             tab: VALID_TABS.has(state.tab) ? state.tab : "home",
             collectionSub: state.collectionSub === "team" ? "team" : "cards",
             selectedBanner: state.selectedBanner || null,
             colSearch: searchEl ? searchEl.value : "",
+            colShowUnowned: showUnownedEl ? !!showUnownedEl.checked : true,
             filters
           };
           localStorage.setItem(KEY, JSON.stringify(payload));
@@ -11616,6 +11671,10 @@
           if (saved.colSearch !== undefined) {
             const searchEl = document.getElementById("colSearch");
             if (searchEl) searchEl.value = String(saved.colSearch);
+          }
+          if (typeof saved.colShowUnowned === "boolean") {
+            const showUnownedEl = document.getElementById("colShowUnowned");
+            if (showUnownedEl) showUnownedEl.checked = saved.colShowUnowned;
           }
           if (saved.filters && typeof saved.filters === "object" && typeof gameMultiFilters !== "undefined") {
             FILTER_IDS.forEach(id => {
@@ -11654,6 +11713,7 @@
       document.addEventListener("change", () => setTimeout(saveUiState, 30));
       document.addEventListener("input", (e) => {
         if (e.target && e.target.id === "colSearch") setTimeout(saveUiState, 80);
+        if (e.target && e.target.id === "colShowUnowned") setTimeout(saveUiState, 0);
       });
       window.addEventListener("beforeunload", saveUiState);
       window.addEventListener("pagehide", saveUiState);
@@ -11665,6 +11725,24 @@
       }
     })();
 </script>
+
+  <!-- Themed Wiki Squad Import / Code Modal -->
+  <div id="wikiImportModal" class="hidden fixed inset-0 z-[9990] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="arcade-panel w-full max-w-md p-5 space-y-3 border border-[var(--ui-border)] shadow-2xl">
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--ui-border)] pb-2">
+        <div>
+          <h3 id="wikiImportModalTitle" class="arcade-title text-sm sm:text-base text-amber-300 tracking-wider uppercase">Import Squad from Wiki</h3>
+          <p id="wikiImportModalSub" class="text-[11px] text-slate-300 mt-0.5">Paste a squad code copied from the Wiki (or JSON).</p>
+        </div>
+        <button id="wikiImportCloseBtn" type="button" class="px-2 py-1 text-xs font-black text-slate-300 hover:text-white bg-[var(--ui-surface)] border border-[var(--ui-border)] hover:border-amber-400 cursor-pointer">×</button>
+      </div>
+      <textarea id="wikiImportInput" rows="3" placeholder="Paste squad code or JSON here..." class="w-full bg-[var(--ui-surface)] border border-[var(--ui-border)] px-3 py-2 text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 resize-none"></textarea>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="wikiImportCancelBtn" type="button" class="px-3 py-1.5 text-xs font-black uppercase bg-[var(--ui-surface)] border border-[var(--ui-border)] text-slate-300 hover:text-white hover:border-slate-400 transition cursor-pointer">Cancel</button>
+        <button id="wikiImportConfirmBtn" type="button" class="arcade-btn-gold px-4 py-1.5 text-xs font-black uppercase cursor-pointer">Import Squad</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Full-Art Lightbox Viewer -->
   <div id="gameArtLightbox" class="hidden fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
@@ -11689,29 +11767,18 @@
       const title = document.getElementById("gameArtLbTitle");
       const alts = document.getElementById("gameArtLbAlts");
       if (!lb || !img) return;
-      const artKey = (viewChar && (viewChar.artId || viewChar.id)) || charId;
-      const getEntry = () => {
-        const curAlt = (state.save && state.save.altArts && state.save.altArts[charId]) || 0;
-        if (curAlt === 1 && typeof ALT_CARD_ART !== "undefined" && ALT_CARD_ART[charId]) {
-          const altVal = ALT_CARD_ART[charId];
-          return Array.isArray(altVal) ? altVal[0] : altVal;
-        }
-        if (typeof CUSTOM_CARD_ART !== "undefined") {
-          return CUSTOM_CARD_ART[artKey] || CUSTOM_CARD_ART[charId] || null;
-        }
-        return null;
-      };
-      const entry = getEntry();
-      if (!entry || !entry.uri) return;
       const [c1, c2] = (viewChar && viewChar.palette) || ["#38bdf8", "#0f172a"];
-      const applyArt = () => {
-        const e = getEntry() || entry;
-        img.src = e.uri;
-        img.alt = (viewChar && viewChar.name) || e.alt || charId;
-        stage.style.background = e.bg || `radial-gradient(circle at 50% 45%, ${c1}66, ${c2} 84%)`;
-        title.textContent = (viewChar && viewChar.name) || e.alt || charId;
+      const applyFromDom = () => {
+        const renderedImg = document.querySelector("#detailArtZoomBox img");
+        const renderedStage = document.querySelector("#detailArtZoomBox .card-art");
+        if (!renderedImg || !renderedImg.getAttribute("src")) return false;
+        img.src = renderedImg.currentSrc || renderedImg.getAttribute("src");
+        img.alt = renderedImg.alt || (viewChar && viewChar.name) || charId;
+        stage.style.background = (renderedStage && renderedStage.style.background) || `radial-gradient(circle at 50% 45%, ${c1}66, ${c2} 84%)`;
+        title.textContent = (viewChar && viewChar.name) || renderedImg.alt || charId;
+        return true;
       };
-      applyArt();
+      if (!applyFromDom()) return;
       alts.innerHTML = "";
       if (["angel_goku", "ui_goku_ue_vegeta"].includes(charId)) {
         const curAlt = (state.save && state.save.altArts && state.save.altArts[charId]) || 0;
@@ -11720,14 +11787,14 @@
           b.type = "button";
           b.textContent = label;
           b.className = idx === curAlt
-            ? "px-2.5 py-1 rounded-lg bg-amber-400 border border-amber-200 text-xs font-black text-zinc-950 cursor-pointer"
-            : "px-2.5 py-1 rounded-lg bg-slate-900 border border-white/20 text-xs font-bold text-slate-300 hover:text-white cursor-pointer";
+            ? "px-2 py-1 rounded bg-amber-400/90 text-black text-[10px] font-black uppercase cursor-pointer"
+            : "px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-white/20 text-slate-200 text-[10px] font-black uppercase cursor-pointer";
           b.onclick = () => {
             if (!state.save.altArts) state.save.altArts = {};
             state.save.altArts[charId] = idx;
-            saveGame();
-            applyArt();
-            openDetailModal(charId, hasTag ? isTagB : isTf);
+            persistSave();
+            if (typeof renderCollectionView === "function" && state.tab === "collection") renderCollectionView();
+            if (typeof openDetailModal === "function") openDetailModal(charId, hasTag ? isTagB : isTf);
             openGameArtViewer(charId, viewChar, isTf, hasTag, isTagB);
           };
           alts.appendChild(b);
@@ -11841,9 +11908,9 @@
           ? `${location.origin}${location.pathname}?importSquad=${code}`
           : code;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(out).then(() => showToast(`Copied ${presets.length}-slot squad bundle!`, "good")).catch(() => prompt("Copy squad bundle code:", out));
-        } else {
-          prompt("Copy squad bundle code:", out);
+          navigator.clipboard.writeText(out).then(() => showToast(`Copied ${presets.length}-slot squad bundle!`, "good")).catch(() => window.openWikiCodeModal && window.openWikiCodeModal("copy", out));
+        } else if (window.openWikiCodeModal) {
+          window.openWikiCodeModal("copy", out);
         }
       });
     })();
