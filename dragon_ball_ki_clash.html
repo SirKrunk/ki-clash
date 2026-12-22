@@ -3138,7 +3138,7 @@
     ?
   </button>
 
-  <script src="./data.js?v=20261222d"></script>
+  <script src="./data.js?v=20261222e"></script>
   <script>
     (function hydrateKiClashAssets() {
       const assets = window.KI_CLASH_ASSETS;
@@ -3245,8 +3245,11 @@
       }
       state.save.team = deployed;
       state.save.bench = bench;
+      if (typeof syncActiveTeamRef === "function") syncActiveTeamRef();
       persistSave();
+      if (typeof renderTeamPresets === "function") renderTeamPresets();
       if (typeof renderTeamView === "function") renderTeamView();
+      if (typeof renderHome === "function") renderHome();
       const skipNote = skipped.length ? ` (skipped ${skipped.length} unowned)` : "";
       if (typeof showToast === "function") showToast(`Imported "${presetName}" from ${sourceLabel}${skipNote}!`, "good");
       return true;
