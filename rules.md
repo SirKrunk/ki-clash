@@ -1,15 +1,17 @@
 # Dragon Ball: Ki Clash — Rules & Project Guide
 
-Read this first before editing. Inspect the live HTML files for exact stats, banners, and stages, then run `python3 /Users/sirkunk/Downloads/audit_ki_clash.py` after every edit.
+Read this first before editing. All project files have been consolidated into a single folder: **`/Users/sirkunk/Downloads/dragon ball game/`** (nothing lives directly in `/Users/sirkunk/Downloads/` anymore). Inspect the live HTML files there for exact stats, banners, and stages, then run `python3 "/Users/sirkunk/Downloads/dragon ball game/audit_ki_clash.py"` after every edit.
 
-## Active Files (`/Users/sirkunk/Downloads/`)
-- `dragon_ball_ki_clash.html` — live game (loads `./data.js?v=20261222d`, **0** embedded base64 images).
-- `dragon_ball_ki_clash_wiki.html` — companion wiki (loads `./data.js?v=20261222d`, `STORAGE_KEY = 'db_ki_clash_tier_list_v9'`).
-- `data.js` — external asset bundle (`window.KI_CLASH_ASSETS = { wallpapers, cutouts, ui, banners }`, ~22.19 MB). Must stay beside both HTMLs.
+## Active Files (`/Users/sirkunk/Downloads/dragon ball game/`)
+> **Folder Move Notice:** Every Dragon Ball: Ki Clash file (HTMLs, `data.js`, Python scripts, `assets/`, `prev backups/`, `.gitignore`, and `rules.md`) now lives together inside `/Users/sirkunk/Downloads/dragon ball game/`. Always search and edit inside this folder—do not look directly in `/Users/sirkunk/Downloads/`.
+
+- `dragon_ball_ki_clash.html` — live game (loads `./data.js?v=20261222e`, **0** embedded base64 images).
+- `dragon_ball_ki_clash_wiki.html` — companion wiki (loads `./data.js?v=20261222e`, `STORAGE_KEY = 'db_ki_clash_tier_list_v9'`).
+- `data.js` — external WebP asset manifest (`window.KI_CLASH_ASSETS = { wallpapers, cutouts, ui, banners }`, **7.48 KB** pointing to **87** `.webp` files in `./webp/`). Must stay beside both HTMLs and `webp/`.
 - `sync_wiki.py` — syncs live `ROSTER`, `PASSIVES`, `tagSwitch` (Duo Side B), `transform` chains, and `revive` forms (`140/140`) from game → wiki using **fixed absolute reference anchors**, `Z >= 1480`, and a macOS `jsc` fallback.
 - `score_ki_clash.py` — fixed, absolute scoring engine (no roster averages/maxes).
 - `audit_ki_clash.py` — read-only integrity check (counts, art mappings, `burn` objects, base64 leaks, FPS cap, cache-buster sync, tags, DR labels, tier parity, LR floor).
-- `prev backups/` — **always** save all `.prev` backups here (never directly in `Downloads/`).
+- `prev backups/` — **always** save all `.prev` backups here (never directly in the project root folder or `Downloads/`).
 
 ## Standing Snapshot
 - **Roster:** `129` game fighters (`38 LR`, `46 SSR`, `30 SR`, `15 R` | `53 Off`, `36 Def`, `40 Sup`) | `140` wiki entries (`129` base + `8` Transformed/Revived + `3` Duo Sides), `6` `defaultTiers` tabs, `53` `CUSTOM_CARD_ART` mappings.
@@ -20,12 +22,12 @@ Read this first before editing. Inspect the live HTML files for exact stats, ban
 - **JS Syntax Check:** `node` is not on Mac PATH; use macOS JavaScriptCore (`/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc`).
 
 ## Core Rules & Preferences
-- **Backup Rule:** Store every `.prev` backup inside `/Users/sirkunk/Downloads/prev backups/`.
+- **Backup Rule:** Store every `.prev` backup inside `/Users/sirkunk/Downloads/dragon ball game/prev backups/`.
 - **No Refresh / Upload Reminders:** Do **not** remind the user to hard-refresh (`Cmd+Shift+R`), clear cache, or re-upload HTML files to GitHub Pages.
-- **No Hosting HTMLs in Chat:** Edit files directly in `/Users/sirkunk/Downloads/`; do not present them via `google:show_file`.
+- **No Hosting HTMLs in Chat:** Edit files directly in `/Users/sirkunk/Downloads/dragon ball game/`; do not present them via `google:show_file`.
 - **Keep `rules.md` Synced:** Remove stale notes and update counts, rules, or mechanics whenever editing the game, wiki, or `data.js`.
-- **No Inline Base64 in HTMLs:** All banners and wallpapers live exclusively in `data.js` (`window.KI_CLASH_ASSETS`).
-- **Cache-Bust Sync:** Whenever `data.js` changes, bump `?v=...` identically in **both** HTML files (currently `?v=20261222d`).
+- **No Inline Base64 in HTMLs or `data.js`:** All runtime images live as `.webp` files inside `./webp/` and are mapped by relative path in `data.js` (`window.KI_CLASH_ASSETS`).
+- **Cache-Bust Sync:** Whenever `data.js` or any image in `./webp/` changes, bump `?v=...` identically in **both** HTML files and inside `data.js` (currently `?v=20261222e`).
 - **GitHub Pages Parity:** Keep all asset/script references relative (`./data.js?...`), zero `file://` or `/Users/` paths, and graceful error handling on optional GitHub Gist cloud sync (`https://api.github.com/gists`).
 - **Mode:** On `PLAN` / open-ended questions, propose first. On explicit build directives, edit directly.
 
@@ -63,6 +65,12 @@ Read this first before editing. Inspect the live HTML files for exact stats, ban
 - **Full-Art Lightbox Viewers:** Both `dragon_ball_ki_clash.html` (`#gameArtLightbox`) and `dragon_ball_ki_clash_wiki.html` (`#artLightbox`) support clicking the character portrait in the detail modal to open the full uncropped artwork (`object-fit: contain`) with synced `Default` / `Alt Art #1` toggles (`angel_goku`, `ui_goku_ue_vegeta`). Wiki `ART_POS` covers all 21 tall/sparse-top cutouts (including `ssj4_kefla: '50% 42%'`).
 
 ## Art Invariants
+- **WebP Conversion & External Asset Rule (Mandatory for All New Images):** Never embed base64 image data inside HTMLs or `data.js`. Convert every new PNG/JPEG into `.webp` using Pillow (`format="WEBP", quality=88, method=6`), preserving `RGBA` transparency (`convert("RGBA")` whenever the image has an alpha channel or palette transparency; otherwise `convert("RGB")`). Save files under `./webp/` using the exact matching layout:
+  - **Wallpapers:** `./webp/wallpapers/<key>_desktop.webp?v=<YYYYMMDDx>` and `./webp/wallpapers/<key>_mobile.webp?v=<YYYYMMDDx>`
+  - **Cutouts / Portraits:** `./webp/cutouts/<key_lower>.webp?v=<YYYYMMDDx>` (mapped to `<KEY_UPPER>_DATA_URI` in `KI_CLASH_ASSETS.cutouts`)
+  - **Banners:** `./webp/banners/<banner_id>.webp?v=<YYYYMMDDx>` (mapped to `<banner_id>` in `KI_CLASH_ASSETS.banners`)
+  - **UI:** `./webp/ui/<key_lower>.webp?v=<YYYYMMDDx>` (mapped to `<KEY_UPPER>_DATA_URI` in `KI_CLASH_ASSETS.ui`)
+  Always keep `loading="lazy" decoding="async"` on card portrait `<img>` tags, bump `?v=` across `data.js` + both HTMLs, and run `audit_ki_clash.py` to verify all referenced WebP files exist on disk.
 - **Banner Art Rule (`16:9` Mandatory):** Composite summon banners at **`1920×1080` (`16:9`) WebP** from the user's **unaltered original supplied PNG card arts** (never AI-redrawn). Match double metallic bevel border, corner diamonds, bottom-center title stack, and distinct palette. Never add banners as wallpapers.
 - **Wallpaper Art Rule (`16:9` Desktop / `9:16` Mobile + Sub-Screen Dimming):** Build paired **`1920×1080` WebP desktop** + **`1080×1920` WebP mobile** backgrounds from unaltered original PNG cutouts (darkened left 40–45% on desktop, cutout in right focal zone, NO text/borders). Every `.cosmos-bg.wp-*` rule must use consistent `background-size: cover, cover; background-position: center, center center;` on both mobile and desktop. On baked-character wallpapers (`wp-garou`, `wp-vegitoblue`, `wp-erentitan`, `wp-blackrose`, `wp-chainedgoku`), hide `.beerus-stage` cleanly (no dead `.beerus-stage img` filter rules), clear `heroImg`, and dim `.cosmos-bg.mode-sub` (`opacity: 0.22` desktop / `0.16` mobile, `filter: blur(1px)`, `transition: opacity 0.45s ease, filter 0.45s ease`) via `applyWallpaperState()` so every wallpaper fades uniformly on Summon, Collection, and Battle. Keep both game and wiki synced.
 
@@ -85,7 +93,9 @@ Read this first before editing. Inspect the live HTML files for exact stats, ban
 - **Buddy Team Buffs:** `triggerBuddyProc` now supports `atkBuffPct`/`atkBuffTurns` (team-wide ATK buff, e.g., `Kaiba & Blue-Eyes White Dragon`) and `defBuffPct`/`defBuffTurns` (e.g., `Evil SSJ5 Kefla & Eevee`), and `transformUnit` copies `tf.buddy` onto transformed forms.
 
 ## Performance & Repo Hygiene
-- **Battery Saver / Lite FX (`db_ki_clash_lite_fx`):** Settings toggle (`#liteFxToggleBtn`, auto-enabled on narrow touch screens if unset) disables `backdrop-filter`, `drop-shadow`/`blur`, `AuraCanvas` / Xmas snow, and infinite CSS animations via `body.lite-fx`.
+- **Battery Saver / Lite FX (`db_ki_clash_lite_fx`):** Settings toggle (`#liteFxToggleBtn`, auto-enabled on narrow touch screens if unset) disables `backdrop-filter`, `drop-shadow`/`blur`, `AuraCanvas` / Xmas snow, and CSS animations/transitions via `body.lite-fx` using `animation: none !important; transition: none !important;` (never `animation-play-state: paused`, which freezes `opacity: 0` entrance animations like `viewEnter`, `modalPop`, and `cardCascade`).
+- **Wallpaper Only (Hide UI) Mode:** In `dragon_ball_ki_clash.html` Settings popover (`#wallpaperOnlyBtn`), hides all UI chrome and restores full-brightness wallpapers (`.cosmos-bg` / `.beerus-stage`). Exit via `#exitWallpaperOnlyBtn`, `Esc`, or double-click (session-only, never persisted across reload).
+- **Wiki Header `↗ Game` Button:** Located in `.top-actions` directly to the left of `Cloud Sync` (`#btnOpenGame`). Exports the active squad when on the Team Builder tab with fighters loaded; otherwise opens `dragon_ball_ki_clash.html`.
 - **Cloud Pull Backup Safety:** `cloudPull()` clears `db_ki_clash_pre_godmode_backup` whenever a non-God-Mode save is pulled so Restore Real Save cannot revert to a stale local snapshot.
 - **Git Hygiene (`.gitignore`):** Excludes `prev backups/`, `*.prev`, `.DS_Store`, and `Pasted_Image_*.png` from GitHub Pages.
 - **MVP Match History (`db_ki_clash_match_history_v1`, local-only):** Logs the last 10 battles (mode, stage/wave, win/loss, active 3 + bench, turns, MVP name & damage) in Settings → Match History (`<details id="matchHistoryDetails">`). Not pushed by `cloudPush()`.
