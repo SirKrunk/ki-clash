@@ -7,15 +7,15 @@ Read this first before editing. All project files have been consolidated into a 
 
 - `dragon_ball_ki_clash.html` — live game (loads `./data.js?v=20261222e`, **0** embedded base64 images).
 - `dragon_ball_ki_clash_wiki.html` — companion wiki (loads `./data.js?v=20261222e`, `STORAGE_KEY = 'db_ki_clash_tier_list_v9'`).
-- `data.js` — external WebP asset manifest (`window.KI_CLASH_ASSETS = { wallpapers, cutouts, ui, banners }`, **7.48 KB** pointing to **87** `.webp` files in `./webp/`). Must stay beside both HTMLs and `webp/`.
+- `data.js` — external WebP asset manifest (`window.KI_CLASH_ASSETS = { wallpapers, cutouts, ui, banners }`, **~9.2 KB** pointing to **115** `.webp` files in `./webp/`). Must stay beside both HTMLs and `webp/`.
 - `sync_wiki.py` — syncs live `ROSTER`, `PASSIVES`, `tagSwitch` (Duo Side B), `transform` chains, and `revive` forms (`140/140`) from game → wiki using **fixed absolute reference anchors**, `Z >= 1480`, and a macOS `jsc` fallback.
 - `score_ki_clash.py` — fixed, absolute scoring engine (no roster averages/maxes).
 - `audit_ki_clash.py` — read-only integrity check (counts, art mappings, `burn` objects, base64 leaks, FPS cap, cache-buster sync, tags, DR labels, tier parity, LR floor).
 - `prev backups/` — **always** save all `.prev` backups here (never directly in the project root folder or `Downloads/`).
 
 ## Standing Snapshot
-- **Roster:** `129` game fighters (`38 LR`, `46 SSR`, `30 SR`, `15 R` | `53 Off`, `36 Def`, `40 Sup`) | `140` wiki entries (`129` base + `8` Transformed/Revived + `3` Duo Sides), `6` `defaultTiers` tabs, `53` `CUSTOM_CARD_ART` mappings.
-- **Series:** `DBS:39`, `Collab:25`, `SDBH:23`, `DBZ:21`, `GT:14`, `Super Hero:7`.
+- **Roster:** 140 playable fighters (4 UR, 43 LR, 48 SSR, 30 SR, 15 R | 59 Off, 38 Def, 43 Sup) / 158 wiki entries (including transformed/duo forms and all 4 UI/UE fusion branches).
+- **Series:** `DBS:43`, `Collab:29`, `SDBH:25`, `DBZ:21`, `GT:14`, `Super Hero:7`, `Chilled:1`.
 - **Banners:** `6` active in game (`hakai`, `sdbh`, `dbs_saga`, `lr_surge` **38 LRs**, `collab`, `buddy_summon`); `4` banner images in `data.js` (`buddy_summon`, `collab`, `dbs_saga`, `lr_surge` — `hakai` & `sdbh` art pending).
 - **Wallpapers (`data.js`):** `11` keys (`beerus`, `blackrose`, `bluegogeta`, `chainedgoku`, `erentitan`, `frieza`, `garou`, `gogeta`, `gogetaback`, `jotaro`, `vegitoblue`).
 - **Fixed Reference Anchors (`sync_wiki.py`):** `REF_OFF = 2836.1`, `REF_DEF = 1422.6`, `REF_SUP = 1504.0`, `REF_OVR = 2212.6`.
@@ -32,6 +32,11 @@ Read this first before editing. All project files have been consolidated into a 
 - **Mode:** On `PLAN` / open-ended questions, propose first. On explicit build directives, edit directly.
 
 ## Gameplay & UI Rules
+- **Banner Exclusivity (Collab LRs & Buddy Units):**
+  - **Non-Buddy Collab LRs** (`c.series === "Collab" && c.rarity === "LR" && !isBuddy(c)`) appear on **`collab` and `lr_surge`** (never on `buddy_summon`, `hakai`, `dbs_saga`, or `sdbh`).
+  - **Buddy characters** (`c.buddy || c.revive?.buddy`) are **Buddy Summon (`buddy_summon`) exclusive** for Buddy SSRs (`ue_vegeta_spinosaur`, `ui_goku_ceratosaur`). **Buddy LRs** appear on **both `buddy_summon` and `lr_surge`** (never on `collab`, `hakai`, `dbs_saga`, or `sdbh`).
+  - Keep `collab` banner at `R: 0, SR: 75, SSR: 20, LR: 5` (non-Buddy Collab LRs, SSRs & SRs).
+- **Summon Fake-Outs:** Dramatic fake-out decoy card backs (`fakeOut = true`) trigger **only for `LR` pulls** (never for `SSR`, `SR`, or `R`).
 - **Battle MVP Breakdown:** Always show **all 3 active fighters** with their **character portrait previews** (`cardArtSvg(char, true, { previewOnly: true })`), even for 0-action / 0-DMG units. Include team totals (`Total DMG`, `Heals`, `DR Mit`, `Crits`, turns), `% DMG share`, role tags, smart badges (`👑 MVP`, `HEALER`, `TANK`, `SUPPORT`), and per-unit stat chips (`C`, `Ult`, `Sk`, `H`, `DR`, `D`, `B`, `KO`). Credit `dodges` to the unit with guaranteed/highest dodge passive, `mit` to the last `shield` caster, and `heals` to both heal skills and lifesteal drain.
 - **Auto-Battle & Endless Rift:** Auto-Battle must **pause on the MVP Breakdown** in Boss Ladder and all non-Endless modes. Only **Endless Rift** auto-advances/auto-retries, using an unscaled **`2400ms`** timer with a live countdown (`#resultAutoNote`) cancelled by clicking any modal button. Manual restarts (`!cfg.isAutoRetry`) always reset `state.autoRetriesLeft = 2`.
 - **Bench Slot (3 Active + 1 Bench):** 4th slot adds **+20% HP and +20% DEF** and counts for Synergy tags/roles (no skills, passives, ATK, pooled Crit/Dodge/Heal/Ki, or Assist). All 21 wiki preset squads include synergistic `bench` slots.
@@ -72,6 +77,7 @@ Read this first before editing. All project files have been consolidated into a 
   - **UI:** `./webp/ui/<key_lower>.webp?v=<YYYYMMDDx>` (mapped to `<KEY_UPPER>_DATA_URI` in `KI_CLASH_ASSETS.ui`)
   Always keep `loading="lazy" decoding="async"` on card portrait `<img>` tags, bump `?v=` across `data.js` + both HTMLs, and run `audit_ki_clash.py` to verify all referenced WebP files exist on disk.
 - **Banner Art Rule (`16:9` Mandatory):** Composite summon banners at **`1920×1080` (`16:9`) WebP** from the user's **unaltered original supplied PNG card arts** (never AI-redrawn). Match double metallic bevel border, corner diamonds, bottom-center title stack, and distinct palette. Never add banners as wallpapers.
+  - **Banner Composition Standard (`build_banner.py`):** Every `1920×1080` (`16:9`) summon banner must use a custom themed energy-clash wallpaper (no characters, no text, no baked-in borders), unaltered original PNG cutouts (respecting requested relative height ratios, e.g., ~60% for smaller featured units), the house-style double metallic bevel border with corner diamonds, bold condensed display typography (`DIN Condensed Bold` / `Impact` fallback) with vertical gradient + dark stroke + subtle glow, and evenly spaced rarity rate pills (`R`, `SR`, `SSR`, `LR`). Run `python3 build_banner.py --banner <id>` to rebuild banners reproducibly.
 - **Wallpaper Art Rule (`16:9` Desktop / `9:16` Mobile + Sub-Screen Dimming):** Build paired **`1920×1080` WebP desktop** + **`1080×1920` WebP mobile** backgrounds from unaltered original PNG cutouts (darkened left 40–45% on desktop, cutout in right focal zone, NO text/borders). Every `.cosmos-bg.wp-*` rule must use consistent `background-size: cover, cover; background-position: center, center center;` on both mobile and desktop. On baked-character wallpapers (`wp-garou`, `wp-vegitoblue`, `wp-erentitan`, `wp-blackrose`, `wp-chainedgoku`), hide `.beerus-stage` cleanly (no dead `.beerus-stage img` filter rules), clear `heroImg`, and dim `.cosmos-bg.mode-sub` (`opacity: 0.22` desktop / `0.16` mobile, `filter: blur(1px)`, `transition: opacity 0.45s ease, filter 0.45s ease`) via `applyWallpaperState()` so every wallpaper fades uniformly on Summon, Collection, and Battle. Keep both game and wiki synced.
 
 ## New Character Submission Format
@@ -101,3 +107,18 @@ Read this first before editing. All project files have been consolidated into a 
 - **MVP Match History (`db_ki_clash_match_history_v1`, local-only):** Logs the last 10 battles (mode, stage/wave, win/loss, active 3 + bench, turns, MVP name & damage) in Settings → Match History (`<details id="matchHistoryDetails">`). Not pushed by `cloudPush()`.
 - **Squad Bundle Export/Import (`?importSquad=`):** Supports both single-squad codes and `{ v: 2, type: "bundle", presets: [...] }` 10-slot Bench-aware preset bundles (`#exportBundleBtn`, labeled `Export All 10`).
 - **Challenge Legal Fighter Filter:** Each of the 17 Challenge cards includes a `Filter` button (`data-chal-filter`) that opens Team Builder filtered to owned fighters passing `st.check(c)` (`state.activeChallengeFilterId`) with a `#teamChalFilterBanner` `Clear Filter` banner.
+
+
+## Sync Status (2026-12-23 · `data.js?v=20261223j`)
+- **Roster:** 140 playable fighters (4 UR, 43 LR, 48 SSR, 30 SR, 15 R | 59 Off, 38 Def, 43 Sup) / 158 wiki entries (including transformed/duo forms and all 4 UI/UE fusion branches).
+- **Assets:** 115/115 WebP assets verified on disk (0 orphaned files, 0 embedded base64 in HTML), 11 wallpapers. All relative `./` paths verified case-exact for GitHub Pages.
+- **Synergies (16 unique, synced Game & Wiki):** Added Saiyan Pride, Universe Survival, Grand Tour, Shadow Dragons, Time Patrol, Android Matrix, and Buu Saga. Game Team Builder pills are label-only and click to reveal bonuses.
+- **Wiki Team Builder (`db_ki_clash_wiki_teams_v6`):** 32 preset squads (incl. Buddy units) under **Synergy / Carry / Stacking / Boss Killer / Custom**; 10-trait Kit Coverage (adds `revive` & `transform`); **Blend Forms** evaluation toggle (rewards stronger Transform/Duo/Revive/Buddy forms, penalizes weaker forms); **🎲 Random** button; **dynamic `ROSTER`-based HP/ATK/DEF stat bar caps**.
+- **Balance Highlights:** Z-tier Supports added — **Grand Priest (Final Form)** (`1498.3 Z`), **Evil SSJ5 Kefla & Eevee** (`1493.5 Z`), **Aeos (Time Power Unleashed)** (`1485.1 Z`). Base **Grand Priest** (`1207.2 S`), **Aeos** (`1211.3 S`), **Dark Magician Girl** (`1212.5 S`), **SSJ4 Kefla** (`1213.5 S`, `SUP 1305.6`), **Kefla** base HP buffed (`1460 → 1550`).
+- **Presentation & QoL:** Transform/Tag-Switch cut-in overlay, Crit slash & Dodge afterimage juice, modernized Summon Results pity bar & card backs, clean Bench thumbnail (name-based fallback, no saga badge), Collection `#colSearch` `×` clear + Reset button + `/` & `Esc` shortcuts, Game **📋 Copy Summary** button, floating back-to-top buttons, scroll paint optimizations (`content-visibility: auto`, lazy/async decoding).
+- **Pros / Cons:** Removed `"No major structural weaknesses — strong all-rounder"` filler; empty `cons` hides the Cons panel cleanly. Deeper checks now flag missing Crit/Add. Atk/ATK stacking, `< 2.8x` Ult multipliers, and missing self Ki battery.
+
+- **Tier Cutoffs (Overall):** Z+ ≥ 1580 · Z ≥ 1500 · S+ ≥ 1320 · S ≥ 1180 · A ≥ 1020 · B ≥ 950 · C ≥ 900 · D < 900 (SSR floor: C / 900; LR floor: B / 1000). **Sub-tiers** include `Z+` across Offense, Defense, and Support (role-filtered).
+- **Balance & Combat (2026-12-23):** Base HP scaled `+30%` (nearest 10) across game & wiki; enemy/CPU `ignoreDef` capped at **60% DEF pierce** and CPU crits capped at **1.25×** (player 1.5×). All 4 UI/UE fusion branches (`ui_gogeta`, `ue_gogeta`, `ui_vegito`, `ue_vegito`) enabled (`ready: true`).
+- **QoL & UI (2026-12-23):** `⇄ FUSES` slot badge + `Auto-Fuse: ON/OFF` toggle; `⇄` Swap with Bench button; Guts/Griffith `S x/5` (`BA`) & `B x/4` (`FEMTO`) pills; Turn-Start passive summary badge; Match History search + `★ Pin` (preserved past 15-log cap); MVP damage breakdown tooltip & click toggle; Collection `View: All / Owned / Missing` cycle; Challenge **First-Clear Only** filter + `PB Xt` best-turn tracking on Ladder & Challenges; global shortcuts (`/` quick search, `Esc` close modals, `1`–`3` select fighters, `Space` end turn); custom double-click armed confirms replacing native `window.confirm()`; live dynamic wiki header counts; restyled `ki_clash_character_builder.html` with 4-star Dragon Ball SVG logo, `UR`, `Z+`, and inline live tier preview.
+- **Note on `score_ki_clash.py`:** Dry-run formula outputs raw un-normalized scores (e.g., `1178.6–4683.5` for LRs) rather than the calibrated wiki `overall` scale (`1008.9–1718.1`). Do not overwrite wiki scores with raw dry-run output without normalizing first.

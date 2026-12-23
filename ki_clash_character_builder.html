@@ -6,10 +6,10 @@
   <title>Ki Clash — Quick Character Builder</title>
   <style>
     :root {
-      --bg: #070910;
-      --card: #0f1422;
-      --card-2: #141b2e;
-      --border: rgba(148, 163, 184, 0.22);
+      --bg: #06030d;
+      --card: rgba(13, 11, 24, 0.90);
+      --card-2: rgba(20, 17, 36, 0.92);
+      --border: rgba(250, 204, 21, 0.24);
       --text: #f1f5f9;
       --muted: #94a3b8;
       --gold: #facc15;
@@ -22,7 +22,7 @@
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #1b1636 0%, var(--bg) 52%);
+      background: radial-gradient(circle at 18% 0%, rgba(250, 204, 21, 0.12) 0%, transparent 38%), radial-gradient(circle at 82% 8%, rgba(56, 189, 248, 0.10) 0%, transparent 36%), radial-gradient(circle at 50% 0%, #1d1238 0%, var(--bg) 60%);
       color: var(--text);
       min-height: 100vh;
       padding: 20px 16px 40px;
@@ -73,13 +73,27 @@
       color: var(--gold);
     }
     .panel {
-      background: rgba(15, 20, 34, 0.92);
-      border: 1px solid var(--border);
+      background: var(--card);
+      border: 1px solid rgba(250, 204, 21, 0.28);
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 14px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-ball {
+      width: 40px; height: 40px; shrink: 0; border-radius: 999px;
+      filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.55));
+    }
+    .nav-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      text-decoration: none; font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+      padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.12); color: #bae6fd; transition: all 0.14s ease;
+    }
+    .nav-link:hover { border-color: var(--gold); color: var(--gold); background: rgba(250, 204, 21, 0.12); }
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -270,6 +284,24 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
+    .batch-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .batch-edit {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .batch-edit:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
     .batch-rm {
       background: transparent;
       border: 1px solid rgba(251, 113, 133, 0.35);
@@ -280,6 +312,46 @@
       font-weight: 800;
       cursor: pointer;
       flex-shrink: 0;
+    }
+    .batch-rm:hover { background: rgba(251, 113, 133, 0.18); }
+    .batch-item.editing {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35);
+      background: rgba(250, 204, 21, 0.06);
+    }
+    .cb-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 14, 0.8);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+    .cb-modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    }
+    .cb-modal-title {
+      font-size: 15px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      margin: 0 0 6px;
+    }
+    .cb-modal-desc {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin: 0 0 14px;
     }
     .toast {
       position: fixed;
@@ -305,11 +377,34 @@
 <body>
   <div class="wrap">
     <header>
-      <div>
-        <h1>Ki Clash — Character Builder</h1>
-        <div class="sub">Create new fighters or request an Alt Art for an existing character.</div>
+      <div class="brand">
+        <svg class="brand-ball" viewBox="0 0 64 64" aria-label="4-Star Dragon Ball">
+          <defs>
+            <radialGradient id="dbGrad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fff0a6"/>
+              <stop offset="32%" stop-color="#facc15"/>
+              <stop offset="72%" stop-color="#f97316"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </radialGradient>
+          </defs>
+          <circle cx="32" cy="32" r="29" fill="url(#dbGrad)" stroke="#fde68a" stroke-width="2"/>
+          <ellipse cx="22" cy="18" rx="9" ry="5" transform="rotate(-24 22 18)" fill="#fff" opacity="0.45"/>
+          <g fill="#dc2626">
+            <polygon points="32,16 33.8,20.8 39,21 34.9,24.2 36.3,29.2 32,26.3 27.7,29.2 29.1,24.2 25,21 30.2,20.8"/>
+            <polygon points="21,31 22.3,34.4 26,34.6 23.1,36.8 24.1,40.4 21,38.3 17.9,40.4 18.9,36.8 16,34.6 19.7,34.4"/>
+            <polygon points="43,31 44.3,34.4 48,34.6 45.1,36.8 46.1,40.4 43,38.3 39.9,40.4 40.9,36.8 38,34.6 41.7,34.4"/>
+            <polygon points="32,40 33.3,43.4 37,43.6 34.1,45.8 35.1,49.4 32,47.3 28.9,49.4 29.9,45.8 27,43.6 30.7,43.4"/>
+          </g>
+        </svg>
+        <div>
+          <h1>Dragon Ball: Ki Clash — Character Builder</h1>
+          <div class="sub">Create new fighters (+30% HP baseline) or request an Alt Art for an existing character.</div>
+        </div>
       </div>
-      <a href="./dragon_ball_ki_clash.html" class="pill" style="text-decoration:none;">← Back to Game</a>
+      <div class="nav-links">
+        <a href="./dragon_ball_ki_clash_wiki.html" class="nav-link">Wiki</a>
+        <a href="./dragon_ball_ki_clash.html" class="nav-link">← Game</a>
+      </div>
     </header>
 
     <div class="mode-bar">
@@ -350,6 +445,7 @@
         <div>
           <label>Rarity</label>
           <div class="pills" id="pRarity">
+            <span class="pill" data-val="UR">UR</span>
             <span class="pill" data-val="LR">LR</span>
             <span class="pill" data-val="SSR">SSR</span>
             <span class="pill" data-val="SR">SR</span>
@@ -379,8 +475,9 @@
         </div>
 
         <div>
-          <label>Target Tier <span class="hint">(LRs min B / ≥1000)</span></label>
+          <label>Target Tier <span class="hint">(Z+ 1580+ · Z 1500+ · S+ 1320+ · S 1180+ · A 1020+ · B 950+ · C 900+ · SSR min C)</span></label>
           <div class="pills" id="pTier">
+            <span class="pill" data-val="Z+">Z+</span>
             <span class="pill" data-val="Z">Z</span>
             <span class="pill" data-val="S+">S+</span>
             <span class="pill" data-val="S">S</span>
@@ -388,6 +485,10 @@
             <span class="pill" data-val="B">B</span>
             <span class="pill" data-val="C">C</span>
             <span class="pill" data-val="D">D</span>
+          </div>
+          <div id="liveTierPreview" style="margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid rgba(250,204,21,0.35);background:rgba(15,10,28,0.78);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;">
+            <span style="color:#94a3b8;">Estimated Tier Preview</span>
+            <span id="liveTierVal" style="color:#facc15;font-family:ui-monospace,monospace;">Pick Rarity &amp; Tier</span>
           </div>
         </div>
 
@@ -523,6 +624,7 @@
       <div class="btns">
         <button class="act btn-gold" id="btnCopyOne">Copy Current</button>
         <button class="act btn-cyan" id="btnAdd">+ Add to Batch</button>
+        <button class="act btn-ghost hidden" id="btnCancelEdit">Cancel Edit</button>
         <button class="act btn-ghost" id="btnResetForm">Clear Fields</button>
       </div>
     </div>
@@ -537,6 +639,17 @@
       </div>
       <div id="batchList" class="batch-list">
         <div class="sub">No queued entries yet. Use "+ Add to Batch" to send several at once.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmOverwriteModal" class="cb-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="cb-modal-card">
+      <h3 class="cb-modal-title">Replace Current Form?</h3>
+      <p class="cb-modal-desc" id="confirmOverwriteDesc">You already have information entered in the builder. Erase it and load this batch item to edit?</p>
+      <div class="btns" style="justify-content:flex-end;margin-top:0;">
+        <button type="button" class="act btn-ghost" id="btnConfirmCancel">Cancel</button>
+        <button type="button" class="act btn-rose" id="btnConfirmErase">Erase &amp; Edit</button>
       </div>
     </div>
   </div>
@@ -557,7 +670,8 @@
       altArt: "in folder",
       mechs: new Set(),
       tags: new Set(),
-      batch: []
+      batch: [],
+      editingIdx: null
     };
 
     try {
@@ -836,32 +950,239 @@
       try { localStorage.setItem(BATCH_KEY, JSON.stringify(state.batch)); } catch {}
     }
 
+    const INPUT_IDS = [
+      "fName", "fTags", "fMoves", "fNotes",
+      "tfTarget", "tfTrigger", "tfFrom",
+      "rvTarget", "rvHp", "tsPartner",
+      "bdName", "bdEffect", "aaTarget",
+      "altExisting", "altNotes"
+    ];
+    const KNOWN_TAG_CHIPS = new Set([...document.querySelectorAll("#pTags .pill")].map(p => p.dataset.tag));
+
+    function getEntryText(item) {
+      return typeof item === "string" ? item : (item && item.text ? item.text : "");
+    }
+
+    function captureFormData() {
+      const inputs = {};
+      INPUT_IDS.forEach(id => { inputs[id] = $(id).value; });
+      return {
+        mode: state.mode,
+        rarity: state.rarity,
+        role: state.role,
+        series: state.series,
+        tier: state.tier,
+        banner: state.banner,
+        art: state.art,
+        tsRole: state.tsRole,
+        altArt: state.altArt,
+        mechs: [...state.mechs],
+        tags: [...state.tags],
+        inputs
+      };
+    }
+
+    function hasFormContent() {
+      if (INPUT_IDS.some(id => $(id).value.trim().length > 0)) return true;
+      if (state.rarity || state.role || state.series || state.tier || state.banner || state.art || state.tsRole) return true;
+      if (state.mechs.size > 0 || state.tags.size > 0) return true;
+      return false;
+    }
+
+    function parseLegacyEntry(str) {
+      const lines = (str || "").split("\n");
+      const first = lines[0] || "";
+      const data = {
+        mode: "new", rarity: "", role: "", series: "", tier: "",
+        banner: "", art: "", tsRole: "", altArt: "in folder",
+        mechs: [], tags: [], inputs: {}
+      };
+      if (/^ALT ART\s*\|/i.test(first)) {
+        data.mode = "alt";
+        first.split("|").map(s => s.trim()).forEach(part => {
+          if (/^Existing:/i.test(part)) data.inputs.altExisting = part.replace(/^Existing:\s*/i, "");
+          if (/^Art:/i.test(part)) data.altArt = part.replace(/^Art:\s*/i, "");
+        });
+        const notesLine = lines.find(l => /^Notes:/i.test(l));
+        if (notesLine) data.inputs.altNotes = notesLine.replace(/^Notes:\s*/i, "");
+        return data;
+      }
+      const cols = first.split("|").map(s => s.trim());
+      data.inputs.fName = cols[0] || "";
+      data.rarity = cols[1] || "";
+      data.role = cols[2] || "";
+      data.series = cols[3] || "";
+      const rawTags = (cols[4] || "").split(",").map(s => s.trim()).filter(Boolean);
+      const extraTags = [];
+      rawTags.forEach(t => { if (KNOWN_TAG_CHIPS.has(t)) data.tags.push(t); else extraTags.push(t); });
+      data.inputs.fTags = extraTags.join(", ");
+      data.banner = cols[5] || "";
+      data.mechs = (cols[6] || "").split(",").map(s => s.trim()).filter(Boolean);
+      data.inputs.fMoves = cols[7] || "";
+      data.tier = cols[8] || "";
+      data.art = cols[9] || "";
+      lines.slice(1).forEach(line => {
+        if (/^Transformed Form Of:/i.test(line)) {
+          data.inputs.tfFrom = line.replace(/^Transformed Form Of:\s*/i, "");
+          if (!data.mechs.includes("Transformed Form")) data.mechs.push("Transformed Form");
+        } else if (/^Transform:/i.test(line)) {
+          const rest = line.replace(/^Transform:\s*/i, "");
+          rest.split("|").map(s => s.trim()).forEach(p => {
+            if (p.startsWith("->")) data.inputs.tfTarget = p.replace(/^->\s*/, "");
+            if (/^Trigger:/i.test(p)) data.inputs.tfTrigger = p.replace(/^Trigger:\s*/i, "");
+          });
+          if (!data.mechs.includes("Transform")) data.mechs.push("Transform");
+        } else if (/^Revive:/i.test(line)) {
+          const rest = line.replace(/^Revive:\s*/i, "");
+          rest.split("|").map(s => s.trim()).forEach(p => {
+            if (p.startsWith("->")) data.inputs.rvTarget = p.replace(/^->\s*/, "");
+            const m = p.match(/^HP\s*(\d+)%/i);
+            if (m) data.inputs.rvHp = m[1];
+          });
+          if (!data.mechs.includes("Revive")) data.mechs.push("Revive");
+        } else if (/^Tag Switch:/i.test(line)) {
+          const rest = line.replace(/^Tag Switch:\s*/i, "");
+          rest.split("|").map(s => s.trim()).forEach(p => {
+            if (/^Side B:/i.test(p)) data.inputs.tsPartner = p.replace(/^Side B:\s*/i, "");
+            if (/^Role:/i.test(p)) data.tsRole = p.replace(/^Role:\s*/i, "");
+          });
+          if (!data.mechs.includes("Tag Switch")) data.mechs.push("Tag Switch");
+        } else if (/^Buddy:/i.test(line)) {
+          const rest = line.replace(/^Buddy:\s*/i, "");
+          const parts = rest.split("—").map(s => s.trim());
+          data.inputs.bdName = parts[0] || "";
+          data.inputs.bdEffect = parts[1] || "";
+          if (!data.mechs.includes("Buddy")) data.mechs.push("Buddy");
+        } else if (/^Alt Art Of:/i.test(line)) {
+          data.inputs.aaTarget = line.replace(/^Alt Art Of:\s*/i, "");
+          if (!data.mechs.includes("Alt Art")) data.mechs.push("Alt Art");
+        } else if (/^Notes:/i.test(line)) {
+          data.inputs.fNotes = line.replace(/^Notes:\s*/i, "");
+        }
+      });
+      return data;
+    }
+
+    function applyFormData(data) {
+      if (!data) return;
+      INPUT_IDS.forEach(id => { $(id).value = (data.inputs && data.inputs[id]) || ""; });
+      state.rarity = data.rarity || "";
+      state.role = data.role || "";
+      state.series = data.series || "";
+      state.tier = data.tier || "";
+      state.banner = data.banner || "";
+      state.art = data.art || "";
+      state.tsRole = data.tsRole || "";
+      state.altArt = data.altArt !== undefined ? data.altArt : "in folder";
+      state.mechs = new Set(data.mechs || []);
+      state.tags = new Set(data.tags || []);
+      setMode(data.mode === "alt" ? "alt" : "new");
+      [["pRarity", "rarity"], ["pRole", "role"], ["pSeries", "series"], ["pTier", "tier"]].forEach(([cid, k]) => {
+        [...$(cid).querySelectorAll(".pill")].forEach(p => p.classList.toggle("active", p.dataset.val === state[k]));
+      });
+      dropdownRegistry.forEach(fn => fn());
+      syncMechPanels();
+      syncTagChips();
+      updatePreview();
+      (state.mode === "alt" ? $("altExisting") : $("fName")).focus();
+    }
+
+    function syncEditModeUI() {
+      const editing = state.editingIdx !== null && state.editingIdx >= 0 && state.editingIdx < state.batch.length;
+      if (!editing) state.editingIdx = null;
+      $("btnAdd").textContent = editing ? "Save Changes" : "+ Add to Batch";
+      $("btnAdd").classList.toggle("btn-gold", editing);
+      $("btnAdd").classList.toggle("btn-cyan", !editing);
+      $("btnCancelEdit").classList.toggle("hidden", !editing);
+    }
+
+    let pendingEditIdx = null;
+    function loadBatchItemForEdit(idx) {
+      const item = state.batch[idx];
+      if (!item) return;
+      const data = (typeof item === "object" && item.data) ? item.data : parseLegacyEntry(getEntryText(item));
+      state.editingIdx = idx;
+      applyFormData(data);
+      syncEditModeUI();
+      renderBatch();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast(`Editing batch item #${idx + 1}`);
+    }
+
+    function requestEditBatchItem(idx) {
+      if (hasFormContent() && state.editingIdx !== idx) {
+        pendingEditIdx = idx;
+        $("confirmOverwriteModal").classList.remove("hidden");
+        return;
+      }
+      loadBatchItemForEdit(idx);
+    }
+
+    $("btnConfirmCancel").addEventListener("click", () => {
+      pendingEditIdx = null;
+      $("confirmOverwriteModal").classList.add("hidden");
+    });
+    $("btnConfirmErase").addEventListener("click", () => {
+      const idx = pendingEditIdx;
+      pendingEditIdx = null;
+      $("confirmOverwriteModal").classList.add("hidden");
+      if (idx !== null) loadBatchItemForEdit(idx);
+    });
+    $("confirmOverwriteModal").addEventListener("click", e => {
+      if (e.target.id === "confirmOverwriteModal") {
+        pendingEditIdx = null;
+        $("confirmOverwriteModal").classList.add("hidden");
+      }
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !$("confirmOverwriteModal").classList.contains("hidden")) {
+        pendingEditIdx = null;
+        $("confirmOverwriteModal").classList.add("hidden");
+      }
+    });
+
     function renderBatch() {
       $("batchCount").textContent = state.batch.length;
       const list = $("batchList");
       if (!state.batch.length) {
         list.innerHTML = `<div class="sub">No queued entries yet. Use "+ Add to Batch" to send several at once.</div>`;
+        syncEditModeUI();
         return;
       }
       list.innerHTML = "";
-      state.batch.forEach((entry, idx) => {
+      state.batch.forEach((item, idx) => {
         const div = document.createElement("div");
-        div.className = "batch-item";
+        div.className = "batch-item" + (state.editingIdx === idx ? " editing" : "");
         const span = document.createElement("span");
-        span.textContent = entry;
-        const btn = document.createElement("button");
-        btn.className = "batch-rm";
-        btn.textContent = "✕";
-        btn.title = "Remove";
-        btn.onclick = () => {
+        span.textContent = getEntryText(item);
+        const actions = document.createElement("div");
+        actions.className = "batch-actions";
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "batch-edit";
+        editBtn.textContent = state.editingIdx === idx ? "Editing" : "Edit";
+        editBtn.title = "Load into builder to edit";
+        editBtn.onclick = () => requestEditBatchItem(idx);
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "batch-rm";
+        rmBtn.textContent = "✕";
+        rmBtn.title = "Remove";
+        rmBtn.onclick = () => {
           state.batch.splice(idx, 1);
+          if (state.editingIdx === idx) state.editingIdx = null;
+          else if (state.editingIdx !== null && idx < state.editingIdx) state.editingIdx -= 1;
           saveBatch();
+          syncEditModeUI();
           renderBatch();
         };
+        actions.appendChild(editBtn);
+        actions.appendChild(rmBtn);
         div.appendChild(span);
-        div.appendChild(btn);
+        div.appendChild(actions);
         list.appendChild(div);
       });
+      syncEditModeUI();
     }
 
     async function copyText(txt, okMsg) {
@@ -883,19 +1204,40 @@
     $("btnAdd").addEventListener("click", () => {
       const entry = buildEntry();
       if (!entry) { showToast("Enter a name first"); return; }
-      state.batch.push(entry);
-      saveBatch();
-      renderBatch();
-      resetForm();
-      showToast("Added to batch!");
+      const record = { text: entry, data: captureFormData() };
+      if (state.editingIdx !== null && state.editingIdx >= 0 && state.editingIdx < state.batch.length) {
+        state.batch[state.editingIdx] = record;
+        state.editingIdx = null;
+        saveBatch();
+        resetForm();
+        renderBatch();
+        showToast("Batch item updated!");
+      } else {
+        state.batch.push(record);
+        saveBatch();
+        renderBatch();
+        resetForm();
+        showToast("Added to batch!");
+      }
     });
-    $("btnResetForm").addEventListener("click", resetForm);
+    $("btnCancelEdit").addEventListener("click", () => {
+      state.editingIdx = null;
+      resetForm();
+      renderBatch();
+      showToast("Edit cancelled");
+    });
+    $("btnResetForm").addEventListener("click", () => {
+      state.editingIdx = null;
+      resetForm();
+      renderBatch();
+    });
     $("btnCopyAll").addEventListener("click", () => {
       if (!state.batch.length) { showToast("Batch is empty"); return; }
-      copyText(state.batch.join("\n\n"), `Copied ${state.batch.length} item(s)!`);
+      copyText(state.batch.map(getEntryText).join("\n\n"), `Copied ${state.batch.length} item(s)!`);
     });
     $("btnClearBatch").addEventListener("click", () => {
       state.batch = [];
+      state.editingIdx = null;
       saveBatch();
       renderBatch();
       showToast("Batch cleared");
@@ -905,5 +1247,48 @@
     renderBatch();
     updatePreview();
   </script>
+<script>
+(function() {
+  const BASE_BY_RAR = { UR: 1585, LR: 1220, SSR: 990, SR: 820, R: 680 };
+  const TIER_OFFSET = { "Z+": 1600, "Z": 1520, "S+": 1360, "S": 1220, "A": 1060, "B": 970, "C": 915, "D": 820 };
+  function tierFor(score, rarity) {
+    if (rarity === "LR" && score < 1000) score = 1000;
+    if (rarity === "SSR" && score < 900) score = 900;
+    if (score >= 1580) return { t: "Z+", c: "#f472b6", s: Math.round(score) };
+    if (score >= 1500) return { t: "Z", c: "#fbbf24", s: Math.round(score) };
+    if (score >= 1320) return { t: "S+", c: "#fb923c", s: Math.round(score) };
+    if (score >= 1180) return { t: "S", c: "#c084fc", s: Math.round(score) };
+    if (score >= 1020) return { t: "A", c: "#38bdf8", s: Math.round(score) };
+    if (score >= 950) return { t: "B", c: "#34d399", s: Math.round(score) };
+    if (score >= 900) return { t: "C", c: "#a3e635", s: Math.round(score) };
+    return { t: "D", c: "#94a3b8", s: Math.round(score) };
+  }
+  function updatePreview() {
+    const out = document.getElementById("liveTierVal");
+    if (!out) return;
+    const rarEl = document.querySelector("#pRarity .pill.active");
+    const tierEl = document.querySelector("#pTier .pill.active");
+    const roleEl = document.querySelector("#pRole .pill.active");
+    const mechCount = document.querySelectorAll("#pMech .pill.active").length;
+    const rar = rarEl ? rarEl.dataset.val : "";
+    const tgt = tierEl ? tierEl.dataset.val : "";
+    const role = roleEl ? roleEl.dataset.val : "";
+    if (!rar && !tgt) { out.textContent = "Pick Rarity & Tier"; out.style.color = "#facc15"; return; }
+    let est = tgt ? TIER_OFFSET[tgt] : (BASE_BY_RAR[rar] || 950);
+    if (rar === "UR" && est < 1580) est = 1585;
+    est += mechCount * 22;
+    const info = tierFor(est, rar);
+    const floorNote = (rar === "SSR" && info.t === "C") ? " · SSR min C" : (rar === "LR" && info.s < 1020) ? " · LR min B" : "";
+    out.textContent = `${info.t} (~${info.s} pts)${role ? " · " + role : ""}${rar ? " · " + rar : ""}${floorNote}`;
+    out.style.color = info.c;
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#pRarity, #pTier, #pRole, #pMech")) {
+      setTimeout(updatePreview, 10);
+    }
+  });
+  setTimeout(updatePreview, 50);
+})();
+</script>
 </body>
 </html>
